@@ -2224,7 +2224,12 @@ body.sidebar-collapsed .topbar { padding-left: 62px; }
 .note-mirror .nb { font-weight:inherit; -webkit-text-stroke:0.45px currentColor; color:var(--ink); }
 .note-textarea.has-bold, .dark .note-textarea.has-bold { color:transparent !important; caret-color:var(--slate); }
 #notes-textarea.has-bold { color:transparent !important; caret-color:var(--ink); }
-#notes-textarea.has-bold::selection { color:transparent; }
+/* The selection's own colour must be given here too: a ::selection rule that
+   sets only `color` makes Chrome and Safari drop the blue highlight as well,
+   so once a note had bold, highlighting more words looked like it did nothing.
+   Translucent, because the bold layer's letters sit on top of it. */
+#notes-textarea.has-bold::selection { color:transparent; background-color:rgba(79,124,168,0.30); }
+.dark #notes-textarea.has-bold::selection { background-color:rgba(157,192,227,0.35); }
 .notes-mirror { color:var(--ink); }
 /* B (bold) button: phones and tablets only; the computer has ⌘B */
 .note-bold-btn, .notes-bold-btn { display:none !important; }
@@ -2234,7 +2239,8 @@ body.sidebar-collapsed .topbar { padding-left: 62px; }
   .note-bold-btn, .notes-bold-btn { display:inline-block !important; }
   .note-textarea { padding-right:122px; }      /* room for B · List · ↕ · × (107px on a phone) */
 }
-.note-textarea.has-bold::selection { color:transparent; }
+.note-textarea.has-bold::selection { color:transparent; background-color:rgba(79,124,168,0.30); }
+.dark .note-textarea.has-bold::selection { background-color:rgba(157,192,227,0.35); }
 .note-textarea:focus { border-color: var(--sage); background: white; }
 .note-textarea::placeholder { color: var(--mist); font-style: italic; }
 .note-indicator {
