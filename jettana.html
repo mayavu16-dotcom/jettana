@@ -2202,7 +2202,7 @@ body.sidebar-collapsed .topbar { padding-left: 62px; }
   background: var(--mist-light);
   border: 1px solid var(--mist);
   border-radius: 6px;
-  padding: 6px 80px 6px 10px;
+  padding: 6px 128px 6px 10px;   /* room for Aa · List · ↕ · × */
   width: 100%;
   resize: none;
   outline: none;
@@ -2222,6 +2222,16 @@ body.sidebar-collapsed .topbar { padding-left: 62px; }
 .note-mirror { display:none; position:absolute; left:0; top:0; z-index:1; pointer-events:none; overflow:hidden; box-sizing:border-box;
   white-space:pre-wrap; overflow-wrap:break-word; word-wrap:break-word; color:var(--slate); background:transparent; }
 .note-mirror .nb { font-weight:inherit; -webkit-text-stroke:0.45px currentColor; color:var(--ink); }
+.note-mirror .nh { background:rgba(255,214,10,0.55); border-radius:0; color:var(--ink); box-decoration-break:clone; -webkit-box-decoration-break:clone; }
+.dark .note-mirror .nh { background:rgba(250,204,21,0.38); color:#FFF7D6; }
+#fmt-pop { position:fixed; z-index:100003; display:flex; gap:4px; padding:5px; background:var(--card-bg, #fff); border:1px solid var(--mist); border-radius:10px; box-shadow:0 8px 24px rgba(26,35,50,0.18); }
+.dark #fmt-pop { background:#1F2A3A; }
+#fmt-pop button { font-family:'Outfit',sans-serif; font-size:12.5px; color:var(--ink); background:none; border:1px solid transparent; border-radius:7px; padding:6px 10px; cursor:pointer; display:inline-flex; align-items:center; gap:6px; white-space:nowrap; touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
+#fmt-pop button:hover { background:var(--mist-light); }
+#fmt-pop .fp-b b { font-weight:800; }
+#fmt-pop .fp-h mark { background:rgba(255,214,10,0.7); color:inherit; border-radius:2px; padding:0 3px; }
+#fmt-pop kbd { font-family:inherit; font-size:10px; color:var(--steel); }
+@media (pointer: coarse) { #fmt-pop kbd { display:none; } #fmt-pop button { padding:9px 13px; font-size:14px; } }
 .note-textarea.has-bold, .dark .note-textarea.has-bold { color:transparent !important; caret-color:var(--slate); }
 #notes-textarea.has-bold { color:transparent !important; caret-color:var(--ink); }
 /* The selection's own colour must be given here too: a ::selection rule that
@@ -2231,8 +2241,10 @@ body.sidebar-collapsed .topbar { padding-left: 62px; }
 #notes-textarea.has-bold::selection { color:transparent; background-color:rgba(79,124,168,0.30); }
 .dark #notes-textarea.has-bold::selection { background-color:rgba(157,192,227,0.35); }
 .notes-mirror { color:var(--ink); }
-/* B (bold) button: phones and tablets only; the computer has ⌘B */
-.note-bold-btn, .notes-bold-btn { display:none !important; }
+/* Aa (bold / highlight) button */
+/* Aa (bold / highlight) shows on every device now: highlight has no
+   shortcut people already know, so it needs a button on the computer too. */
+.note-bold-btn, .notes-bold-btn { display:inline-block !important; }
 .note-bold-btn { background:none; border:1px solid var(--mist); border-radius:4px; font-size:12px; font-family:'Outfit',sans-serif; font-weight:800; color:var(--ink);
   padding:2px 7px; cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent; line-height:1.3; }
 @media (pointer: coarse) {
@@ -7077,7 +7089,7 @@ body.month-locked .sec-card { -webkit-user-drag: none; }
             <div style="display:flex;gap:4px;padding:8px 12px 0;border-bottom:1px solid var(--mist);flex-shrink:0;">
               <button class="notes-edit-btn" onclick="insertNotesText('• ')" title="Bullet point" style="background:none;border:1px solid var(--mist);border-radius:4px;padding:3px 8px;font-size:12px;cursor:pointer;color:var(--ink);">• Bullet</button>
               <button class="notes-edit-btn" onclick="insertNotesText('☐ ')" title="Add checkbox" style="background:none;border:1px solid var(--mist);border-radius:4px;padding:3px 8px;font-size:12px;cursor:pointer;color:var(--ink);">☐ Todo</button>
-              <button class="notes-edit-btn notes-bold-btn" ontouchstart="event.preventDefault();toggleNotesBold(true)" onmousedown="event.preventDefault()" onclick="toggleNotesBold(true)" title="Bold: highlight words, then tap B" aria-label="Bold" style="background:none;border:1px solid var(--mist);border-radius:4px;padding:3px 9px;font-size:12px;font-weight:800;cursor:pointer;color:var(--ink);">B</button>
+              <button class="notes-edit-btn notes-bold-btn note-fmt-btn" ontouchstart="event.preventDefault();openFmtPop(this,null,null)" onmousedown="event.preventDefault()" onclick="openFmtPop(this,null,null)" title="Bold or highlight: select words, then tap Aa (⌘B · ⌘⇧Y)" aria-label="Text style" style="background:none;border:1px solid var(--mist);border-radius:4px;padding:3px 9px;font-size:12px;font-weight:700;cursor:pointer;color:var(--ink);">Aa</button>
               <button id="notes-expand-btn" onclick="toggleNotesExpand()" title="Expand / collapse notes" style="background:none;border:1px solid var(--mist);border-radius:4px;padding:3px 8px;font-size:12px;cursor:pointer;color:var(--ink);margin-left:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent;">↕</button>
             </div>
             <textarea id="notes-textarea" placeholder="Jot down financial reminders, goals, or anything on your mind this month…" oninput="saveNotes()" onclick="handleNoteClick(event)" onkeydown="notesKeydown(event)" style="width:100%;flex:1;min-height:140px;border:none;outline:none;resize:none;font-family:'Outfit',sans-serif;font-size:13.5px;line-height:1.6;color:var(--ink);background:transparent;padding:12px 16px;box-sizing:border-box;"></textarea>
@@ -8071,14 +8083,14 @@ body.month-locked .sec-card { -webkit-user-drag: none; }
       <div class="shortcut-row"><span>◎ <strong>Mark as exempt</strong> — row menu → Mark as exempt; shown faded with an exempt badge (badge hides if the row has a note). Expense rows: excluded from section totals — great for stipends or employer-paid expenses. Checking/Savings rows: still counted in the section's own totals, but excluded from Total Saved and Net Worth.</span></div>
       <div class="shortcut-row"><span>📅 <strong>Dates on a row</strong> — tap the date button on any row to open a calendar. It opens on the month you're budgeting; <strong>‹</strong> <strong>›</strong> step a month and <strong>«</strong> <strong>»</strong> jump a whole year. Click a day, or type one in the box — <strong>25</strong> for a day in the month shown, <strong>2/25</strong> or <strong>2/25/2025</strong> for any other — and it says the date back to you in words before you save. Same calendar on desktop and phone.</span></div>
       <div class="shortcut-row"><span>📅 <strong>Beginning balance date</strong> — open the note on any Checking row to set a beginning balance date; expenses dated before that date won't be deducted from the balance</span></div>
-      <div class="shortcut-row"><span>✎ <strong>Row notes</strong> — click ≡ on any row → Add note; a gold dot appears on hover to indicate a note exists. Highlight words and press <strong>⌘B</strong> (Ctrl+B on Windows) to make them bold; press it again to undo the bold. On a phone, highlight the words and tap <strong>B</strong>.</span></div>
+      <div class="shortcut-row"><span>✎ <strong>Row notes</strong> — click ≡ on any row → Add note; a gold dot appears on hover to indicate a note exists. Select words and press <strong>⌘B</strong> (Ctrl+B on Windows) to make them bold, or <strong>⌘⇧Y</strong> (Ctrl+Shift+Y) for a <strong>yellow highlight</strong>; press it again to undo. Or select the words and tap <strong>Aa</strong> → Bold or Highlight (works on a phone too).</span></div>
       <div class="shortcut-row"><span>👁 <strong>Full name peek</strong> — long row names fade at the edge; hover (desktop) or tap once (mobile) to see the full text, tap again to edit. Works on locked months too, where it only ever shows the name.</span></div>
       <div class="shortcut-row"><span>⧉ <strong>Copy / paste template entries</strong> — <strong>⧉</strong> on an entry copies that one, <strong>⧉ Copy all</strong> in the pill row takes every entry in the row. <strong>⎘ Paste</strong> drops them into another month or another row with every value intact — amounts, percentages, employer match, fund, status — and only the <strong>dates blanked</strong>. Pasting into a row that already has entries asks <strong>Add</strong> or <strong>Replace</strong> first; an empty row just pastes. Locked months refuse it. Same shape as Copy colour / Paste colour on the row menu.</span></div>
       <div class="shortcut-row"><span>🔗 <strong>Account links</strong> — keep a link to the institution behind a Debt, Checking or Savings &amp; Investments row: ≡ → Add link, paste the page you sign in on, name it whatever you like. The row's name is then underlined, and ≡ → Open takes you there in a new tab. The menu names the <strong>real web address</strong> rather than your label, so you always see where you're going first. Only secure (https) sites are accepted, the address is all that's stored — never a username or password — and the link carries into every new month. On a <strong>recurring</strong> row, a tick box in the editor also applies a new or removed link to the later months that row already repeats in. Paid rows aren't underlined, since the strikethrough already occupies that line.</span></div>
       <div class="shortcut-row"><span>◷ <strong>Pending charges</strong> — on a charge linked to a card (its number is the card's colour), ≡ → Mark as pending keeps it out of the card's balance until the bank posts it; ≡ → Mark as cleared (or the circle beside it in the card's list, or "Mark all as cleared" at the bottom of it) adds it. It still counts as spent in your totals. The card shows a dashed "$ pending" tag and its panel lists the pending charges and the total with them. Recurring card charges start each month pending, and one still pending at month end carries into next month's balance. To find pending charges, type "pending" in Search or tap the ◷ Pending chip beside it (with 📅 All months on, it finds them in every month).</span></div>
       <div class="shortcut-row"><span>→ <strong>Income destination</strong> — open the note on any income row to set a "→ goes to" label (e.g. Marcus Savings, HYSA)</span></div>
       <div class="shortcut-row"><span>🔄 <strong>Subscriptions</strong> — dedicated section for recurring services; included in expense totals and month-over-month comparison</span></div>
-      <div class="shortcut-row"><span>📝 <strong>Notes</strong> — free-form notes per month with bullet points and checkable to-dos; syncs across devices. Highlight words and press <strong>⌘B</strong> (Ctrl+B on Windows), or tap <strong>B</strong> on a phone, to make them bold. If you expand it with ↕, it stays expanded.</span></div>
+      <div class="shortcut-row"><span>📝 <strong>Notes</strong> — free-form notes per month with bullet points and checkable to-dos; syncs across devices. Select words and press <strong>⌘B</strong> (Ctrl+B on Windows) for bold or <strong>⌘⇧Y</strong> (Ctrl+Shift+Y) for a yellow highlight, or tap <strong>Aa</strong> → Bold / Highlight. If you expand it with ↕, it stays expanded.</span></div>
       <div class="shortcut-row"><span>🎨 <strong>Footer highlight</strong> — click the Actual/Received total in any section footer to set a background and number color; supports copy, paste and clear</span></div>
       <div class="shortcut-row"><span>👻 <strong>Savings goal column</strong> — ⋯ on the Savings header → 👻 Show goal column; adds an optional Goal cell next to each account for what you're aiming to have in it, shown in dark green so it reads as intent rather than balance. Hidden by default, set per month, and the footer totals your goals. Goals carry into new months on recurring rows even though balances start fresh.</span></div>
       <div class="shortcut-row"><span>🔢 <strong>Charge badges</strong> — a small count next to a card or account name showing how many expense rows feed its balance; tap it for the full list with sections, amounts and dates, sorted earliest to latest, with a "Latest" line for the most recent activity. Undated charges still appear, sorted to the end. Click the badge to pin the panel and each charge becomes a link straight to that row; deposits and withdrawals stay plain, since they live inside the account row itself. Names cut off by the panel edge show in full on hover.</span></div>
@@ -11908,7 +11920,8 @@ function renderRowEl(section, row, animate = false) {
     // B: bold for phones/tablets (no ⌘B there). The tap mustn't take focus
     // from the note, or iOS drops the highlighted text before B can bold it:
     // touchstart is cancelled and does the work itself (so no click follows).
-    '<button class="note-bold-btn" ontouchstart="event.preventDefault();toggleNoteBold(\'' + section + '\',\'' + row.id + '\',true)" onmousedown="event.preventDefault()" onclick="toggleNoteBold(\'' + section + '\',\'' + row.id + '\',true)" title="Bold: highlight words, then tap B" aria-label="Bold">B</button>' +
+    // Aa opens Bold / Highlight. Same rule: the tap must not take focus from the note.
+    '<button class="note-bold-btn note-fmt-btn" ontouchstart="event.preventDefault();openFmtPop(this,\'' + section + '\',\'' + row.id + '\')" onmousedown="event.preventDefault()" onclick="openFmtPop(this,\'' + section + '\',\'' + row.id + '\')" title="Bold or highlight: select words, then tap Aa (⌘B · ⌘⇧Y)" aria-label="Text style">Aa</button>' +
     '<button class="note-bullet-btn ' + bulletActive + '" id="bullet-btn-' + row.id + '" onclick="toggleBulletMode(\'' + section + '\',\'' + row.id + '\')" title="' + bulletTitle + '">• List</button>' +
     '<button class="note-expand-btn" id="expand-btn-' + row.id + '" onclick="toggleNoteExpand(\'' + section + '\',\'' + row.id + '\')" title="Expand / collapse note">↕</button>' +
     '<button class="note-close" onclick="closeNote(\'' + row.id + '\')" title="Close">×</button>' +
@@ -18660,6 +18673,12 @@ function applyToColumn(section, id, amount, label) {
 
    Everything that reads notes (search, exports, List mode, copy, sync) sees
    the same plain text as before. */
+/* Yellow highlight (⌘⇧Y, or Aa → Highlight) works exactly like bold and is
+   kept the same way beside the text: row.noteHl = [[start, end], ...], and
+   all[month]._notesHl = { r: [...] } for the page's Notes. Every path that
+   moves bold through an edit (noteBoldFollow) moves the highlight too. */
+function noteRangesOf(row, key, len) { var o = {}; o.noteBold = row && row[key]; return noteBoldRanges(o, len); }
+function noteHlRanges(row, len) { return noteRangesOf(row, 'noteHl', len); }
 function noteBoldRanges(row, len) {
   var r = (row && Array.isArray(row.noteBold)) ? row.noteBold : [];
   var out = [];
@@ -18706,9 +18725,12 @@ function _noteEdits(a, b) {
 /* Move the bold ranges along with an edit. Text typed INSIDE a bold word is
    bold; text typed just before or just after it isn't. */
 function noteBoldFollow(row, oldText, newText) {
-  if (!row || !row.noteBold || oldText === newText) return;
-  var ranges = noteBoldRanges(row, oldText.length);
-  if (!ranges.length) { delete row.noteBold; return; }
+  if (!row || oldText === newText) return;
+  ['noteBold', 'noteHl'].forEach(function(key) { if (row[key]) _noteRangesFollow(row, key, oldText, newText); });
+}
+function _noteRangesFollow(row, key, oldText, newText) {
+  var ranges = noteRangesOf(row, key, oldText.length);
+  if (!ranges.length) { delete row[key]; return; }
   var edits = _noteEdits(oldText, newText);
   function map(pos, isEnd) {
     var shift = 0;
@@ -18726,15 +18748,17 @@ function noteBoldFollow(row, oldText, newText) {
     }
     return pos + shift;
   }
-  noteBoldSet(row, noteBoldRanges({ noteBold: ranges.map(function(r) { return [map(r[0], false), map(r[1], true)]; }) }, newText.length));
+  var moved = noteBoldRanges({ noteBold: ranges.map(function(r) { return [map(r[0], false), map(r[1], true)]; }) }, newText.length);
+  if (moved.length) row[key] = moved; else delete row[key];
 }
 /* ⌘B on a selection: bold it, or un-bold it if it's all bold already. */
-function toggleNoteBold(section, id, fromButton) {
+function toggleNoteBold(section, id, fromButton, kind) {
+  var key = kind === 'hl' ? 'noteHl' : 'noteBold';
   var ta = document.getElementById('note-ta-' + id);
   if (!ta || ta.readOnly || monthIsLocked(currentMonthKey)) return;
   var s0 = ta.selectionStart, e0 = ta.selectionEnd;
   if (e0 <= s0 || document.activeElement !== ta) {   // nothing highlighted
-    if (fromButton) showToast('Highlight the words you want bold, then tap B.', true, 2600);
+    if (fromButton) showToast(kind === 'hl' ? 'Select the words you want highlighted, then tap Aa → Highlight.' : 'Select the words you want bold, then tap Aa → Bold.', true, 2600);
     return;
   }
   var all = loadAll();
@@ -18742,7 +18766,7 @@ function toggleNoteBold(section, id, fromButton) {
   var row = rows.find(function(r) { return r.id === id; });
   if (!row) return;
   if ((row.note || '') !== ta.value) { noteBoldFollow(row, row.note || '', ta.value); row.note = ta.value; }
-  var len = ta.value.length, ranges = noteBoldRanges(row, len);
+  var len = ta.value.length, ranges = noteRangesOf(row, key, len);
   var covered = 0;
   ranges.forEach(function(r) { covered += Math.max(0, Math.min(r[1], e0) - Math.max(r[0], s0)); });
   var out = [];
@@ -18752,8 +18776,9 @@ function toggleNoteBold(section, id, fromButton) {
       else { if (r[0] < s0) out.push([r[0], s0]); if (r[1] > e0) out.push([e0, r[1]]); }
     });
   } else out = ranges.concat([[s0, e0]]);
-  pushUndo('Bold in note');
-  noteBoldSet(row, noteBoldRanges({ noteBold: out }, len));
+  pushUndo(kind === 'hl' ? 'Highlight in note' : 'Bold in note');
+  out = noteBoldRanges({ noteBold: out }, len);
+  if (out.length) row[key] = out; else delete row[key];
   saveAll(all);
   scheduleSave();
   renderNoteBold(id, row);
@@ -18769,11 +18794,12 @@ function renderNoteBold(id, row) {
     var d = sec && loadAll()[currentMonthKey];
     row = d && (d[sec] || []).find(function(r) { return r.id === id; });
   }
-  drawBoldLayer(ta, mir, noteBoldRanges(row, ta.value.length));
+  drawBoldLayer(ta, mir, noteBoldRanges(row, ta.value.length), noteHlRanges(row, ta.value.length));
 }
 /* The layer itself, shared by row notes and the page's Notes section. */
-function drawBoldLayer(ta, mir, ranges) {
+function drawBoldLayer(ta, mir, ranges, hlRanges) {
   var text = ta.value;
+  hlRanges = hlRanges || [];
   // The box fades its text colour (for theme switches). Switching between
   // "letters shown" and "letters hidden under the layer" must be instant, or
   // both show at once for a moment (a faint double image).
@@ -18784,13 +18810,22 @@ function drawBoldLayer(ta, mir, ranges) {
     void ta.offsetWidth;
     requestAnimationFrame(function() { ta.style.transition = ''; });
   };
-  if (!ranges.length || !ta.offsetWidth) { if (!ranges.length) { flip(false); mir.style.display = 'none'; mir.innerHTML = ''; } return; }
-  var h = '', at = 0;
-  ranges.forEach(function(r) {
-    h += escHtml(text.slice(at, r[0])) + '<b class="nb">' + escHtml(text.slice(r[0], r[1])) + '</b>';
-    at = r[1];
-  });
-  h += escHtml(text.slice(at)) + (text.slice(-1) === '\n' ? '\u200b' : '');
+  var any = ranges.length || hlRanges.length;
+  if (!any || !ta.offsetWidth) { if (!any) { flip(false); mir.style.display = 'none'; mir.innerHTML = ''; } return; }
+  // Cut the text at every place bold or highlight starts or stops, then give
+  // each piece the styles that cover it.
+  var cuts = { 0: 1 }; cuts[text.length] = 1;
+  ranges.concat(hlRanges).forEach(function(r) { cuts[r[0]] = 1; cuts[r[1]] = 1; });
+  var pts = Object.keys(cuts).map(Number).sort(function(a, b) { return a - b; });
+  var inR = function(list, a, b) { return list.some(function(r) { return r[0] <= a && b <= r[1]; }); };
+  var h = '';
+  for (var pi = 0; pi + 1 < pts.length; pi++) {
+    var a = pts[pi], b = pts[pi + 1];
+    if (b <= a) continue;
+    var piece = escHtml(text.slice(a, b)), isB = inR(ranges, a, b), isH = inR(hlRanges, a, b);
+    h += (isB || isH) ? '<span class="' + (isB ? 'nb' : '') + (isB && isH ? ' ' : '') + (isH ? 'nh' : '') + '">' + piece + '</span>' : piece;
+  }
+  h += (text.slice(-1) === '\n' ? '\u200b' : '');
   mir.innerHTML = h;
   // Same box as the textarea, so the text lines up character for character
   var cs = getComputedStyle(ta);
@@ -18812,19 +18847,21 @@ function renderNotesBold() {
   var ta = document.getElementById('notes-textarea'), mir = document.getElementById('notes-mirror');
   if (!ta || !mir) return;
   var m = loadAll()[currentMonthKey];
-  drawBoldLayer(ta, mir, noteBoldRanges({ noteBold: monthNotesBold(m) }, ta.value.length));
+  drawBoldLayer(ta, mir, noteBoldRanges({ noteBold: monthNotesBold(m) }, ta.value.length), noteBoldRanges({ noteBold: monthNotesHl(m) }, ta.value.length));
 }
-function toggleNotesBold(fromButton) {
+function monthNotesHl(m) { return (m && m._notesHl && Array.isArray(m._notesHl.r)) ? m._notesHl.r : []; }
+function toggleNotesBold(fromButton, kind) {
+  var hl = kind === 'hl', mkey = hl ? '_notesHl' : '_notesBold';
   var ta = document.getElementById('notes-textarea');
   if (!ta || ta.readOnly || monthIsLocked(currentMonthKey)) return;
   var s0 = ta.selectionStart, e0 = ta.selectionEnd;
   if (e0 <= s0 || document.activeElement !== ta) {
-    if (fromButton) showToast('Highlight the words you want bold, then tap B.', true, 2600);
+    if (fromButton) showToast(hl ? 'Select the words you want highlighted, then tap Aa → Highlight.' : 'Select the words you want bold, then tap Aa → Bold.', true, 2600);
     return;
   }
   saveNotes();                                        // text and bold in step first
   var all = loadAll(), m = all[currentMonthKey] || (all[currentMonthKey] = {});
-  var len = ta.value.length, ranges = noteBoldRanges({ noteBold: monthNotesBold(m) }, len);
+  var len = ta.value.length, ranges = noteBoldRanges({ noteBold: hl ? monthNotesHl(m) : monthNotesBold(m) }, len);
   var covered = 0;
   ranges.forEach(function(r) { covered += Math.max(0, Math.min(r[1], e0) - Math.max(r[0], s0)); });
   var out = [];
@@ -18836,7 +18873,7 @@ function toggleNotesBold(fromButton) {
   } else out = ranges.concat([[s0, e0]]);
   out = noteBoldRanges({ noteBold: out }, len);
   pushUndo('Bold in notes');
-  if (out.length) m._notesBold = { r: out }; else delete m._notesBold;
+  if (out.length) m[mkey] = { r: out }; else delete m[mkey];
   saveAll(all);
   renderNotesBold();
   ta.focus(); ta.setSelectionRange(s0, e0);
@@ -18990,6 +19027,11 @@ function toggleBulletMode(section, id) {
 }
 
 function noteBulletKeydown(e, section, id) {
+  if ((e.metaKey || e.ctrlKey) && e.shiftKey && !e.altKey && (e.code === 'KeyY' || e.key === 'y' || e.key === 'Y')) {
+    e.preventDefault();
+    toggleNoteBold(section, id, false, 'hl');
+    return;
+  }
   if ((e.metaKey || e.ctrlKey) && !e.altKey && (e.key === 'b' || e.key === 'B')) {
     e.preventDefault();
     toggleNoteBold(section, id);
@@ -19304,6 +19346,7 @@ function insertNotesText(prefix) {
 function notesKeydown(e) {
   var ta = document.getElementById('notes-textarea');
   if (!ta) return;
+  if ((e.metaKey || e.ctrlKey) && e.shiftKey && !e.altKey && (e.code === 'KeyY' || e.key === 'y' || e.key === 'Y')) { e.preventDefault(); toggleNotesBold(false, 'hl'); return; }
   if ((e.metaKey || e.ctrlKey) && !e.altKey && (e.key === 'b' || e.key === 'B')) { e.preventDefault(); toggleNotesBold(); return; }
   var start = ta.selectionStart;
   var text = ta.value;
@@ -19419,6 +19462,11 @@ function saveNotes() {
     noteBoldFollow(tmp, m._notes || '', ta.value);
     if (tmp.noteBold && tmp.noteBold.length) m._notesBold = { r: tmp.noteBold }; else delete m._notesBold;
   }
+  if (m._notesHl) {
+    var tmpH = { noteHl: monthNotesHl(m) };
+    noteBoldFollow(tmpH, m._notes || '', ta.value);
+    if (tmpH.noteHl && tmpH.noteHl.length) m._notesHl = { r: tmpH.noteHl }; else delete m._notesHl;
+  }
   m._notes = ta.value;
   saveAll(all);
   if (ta.classList.contains('expanded')) {
@@ -19426,7 +19474,7 @@ function saveNotes() {
     ta.style.height = ta.scrollHeight + 'px';
   }
   var nm = document.getElementById('notes-mirror');
-  if (nm) drawBoldLayer(ta, nm, noteBoldRanges({ noteBold: monthNotesBold(m) }, ta.value.length));
+  if (nm) drawBoldLayer(ta, nm, noteBoldRanges({ noteBold: monthNotesBold(m) }, ta.value.length), noteBoldRanges({ noteBold: monthNotesHl(m) }, ta.value.length));
 }
 
 function loadNotes() {
@@ -19445,7 +19493,7 @@ function clearNotes() {
   var ta = document.getElementById('notes-textarea');
   if (ta) ta.value = '';
   var all = loadAll();
-  if (all[currentMonthKey]) { all[currentMonthKey]._notes = ''; delete all[currentMonthKey]._notesBold; saveAll(all); }
+  if (all[currentMonthKey]) { all[currentMonthKey]._notes = ''; delete all[currentMonthKey]._notesBold; delete all[currentMonthKey]._notesHl; saveAll(all); }
   renderNotesBold();
 }
 
@@ -21399,7 +21447,8 @@ function closeOtherMenus(keep) {
     ft:     function() { var f = document.getElementById('ft-color-picker'); if (f && f.style.display !== 'none') hideFtColorPicker(); },
     legend: function() { var l = document.getElementById('legend-color-picker'); if (l && l.style.display !== 'none') closeLegendPicker(); },
     cal:    function() { if (document.getElementById('cal-popover')) hideCalPopover(); },
-    goto:   function() { var g = document.getElementById('s-goto'); if (g) g.remove(); }
+    goto:   function() { var g = document.getElementById('s-goto'); if (g) g.remove(); },
+    fmt:    function() { closeFmtPop(); }
   };
   Object.keys(closers).forEach(function(k) { if (k !== keep) { try { closers[k](); } catch (e) {} } });
 }
@@ -31226,6 +31275,69 @@ function refreshNoteLinks(id, text) {
   if (el.innerHTML !== inner) el.innerHTML = inner;
   el.style.display = inner ? '' : 'none';
 }
+
+
+/* ── Aa: Bold / Highlight picker for notes ─────────────────────────────────
+   One small button instead of two, so the note's corner doesn't get crowded
+   on a phone. Neither the Aa tap nor the choice may take focus away from the
+   note: iOS would drop the selected words before they could be styled. So
+   touchstart is cancelled and does the work itself, and mousedown is
+   cancelled on the computer. section/id null = the page's Notes section. */
+function openFmtPop(btn, section, id) {
+  var old = document.getElementById('fmt-pop');
+  if (old) { var same = old._for === btn; closeFmtPop(); if (same) return; }
+  try { closeOtherMenus('fmt'); } catch (e) {}
+  var pop = document.createElement('div');
+  pop.id = 'fmt-pop';
+  pop._for = btn;
+  var act = function(kind) {
+    return function(e) {
+      if (e) { e.preventDefault(); e.stopPropagation(); }
+      closeFmtPop();
+      if (section) toggleNoteBold(section, id, true, kind); else toggleNotesBold(true, kind);
+    };
+  };
+  var mk = function(cls, html, kind) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = cls; b.innerHTML = html;
+    b.addEventListener('mousedown', function(e) { e.preventDefault(); });
+    b.addEventListener('touchstart', act(kind), { passive: false });
+    b.addEventListener('click', act(kind));
+    return b;
+  };
+  pop.appendChild(mk('fp-b', '<b>B</b> Bold <kbd>⌘B</kbd>', 'bold'));
+  pop.appendChild(mk('fp-h', '<mark>Highlight</mark> <kbd>⌘⇧Y</kbd>', 'hl'));
+  document.body.appendChild(pop);
+  placeFmtPop();
+}
+/* Sit under the Aa button; follow it when the page scrolls (phones scroll a
+   little as the keyboard moves, which must not close the menu), and close
+   only once the button itself has gone off screen. */
+function placeFmtPop() {
+  var pop = document.getElementById('fmt-pop');
+  if (!pop) return;
+  var btn = pop._for;
+  if (!btn || !btn.isConnected) { closeFmtPop(); return; }
+  var r = btn.getBoundingClientRect();
+  if (r.bottom < 0 || r.top > window.innerHeight) { closeFmtPop(); return; }
+  var pw = pop.offsetWidth, ph = pop.offsetHeight;
+  var left = Math.max(8, Math.min(r.right - pw, window.innerWidth - pw - 8));
+  var top = r.bottom + 6;
+  if (top + ph > window.innerHeight - 8) top = Math.max(8, r.top - ph - 6);
+  pop.style.left = left + 'px'; pop.style.top = top + 'px';
+}
+function closeFmtPop() { var p = document.getElementById('fmt-pop'); if (p) p.remove(); }
+document.addEventListener('mousedown', function(e) {
+  var p = document.getElementById('fmt-pop');
+  if (p && !p.contains(e.target) && e.target !== p._for) closeFmtPop();
+}, true);
+document.addEventListener('touchstart', function(e) {
+  var p = document.getElementById('fmt-pop');
+  if (p && !p.contains(e.target) && e.target !== p._for) closeFmtPop();
+}, { capture: true, passive: true });
+document.addEventListener('keydown', function(e) { if (e.key === 'Escape') closeFmtPop(); });
+window.addEventListener('resize', placeFmtPop);
+window.addEventListener('scroll', placeFmtPop, true);
 
 function showCalendar() {
   var now = new Date();
