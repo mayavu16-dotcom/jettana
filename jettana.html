@@ -5538,6 +5538,9 @@ body.font-large.text-bold .erow-label-input {
 #shot-viewer .sv-prev { left:8px; } #shot-viewer .sv-next { right:8px; }
 #shot-viewer .sv-count { position:absolute; bottom:14px; left:0; right:0; text-align:center; color:rgba(255,255,255,0.8); font-size:12px; font-family:'Outfit',sans-serif; }
 @media (max-width: 600px) { #shot-viewer { padding:56px 8px; } #shot-viewer .sv-nav { top:auto; bottom:8px; transform:none; height:44px; } }
+/* ── Itemize quantity ────────────────────────────────────── */
+.it-line { font-size:10.5px; color:var(--steel); margin-top:2px; min-height:0; white-space:nowrap; }
+.it-line:empty { display:none; }
 /* ── Split bills (Itemize) ───────────────────────────────── */
 .it-who-split { color:#4F7CA8 !important; font-weight:600; }
 .it-who-theirs { color:var(--steel) !important; text-decoration:line-through; }
@@ -8104,7 +8107,7 @@ body.month-locked .sec-card { -webkit-user-drag: none; }
     <div class="shortcuts-group">
       <div class="shortcuts-group-title">Templates</div>
       <div class="shortcut-row"><span>🧾 <strong>Itemize (expenses)</strong> — open the note on any expense row → 🧾 Itemize; add an entry per item with its price (tax can be its own line). Perfect for orders that bundle several purchases into one charge — the row shows "Amazon $40", the note shows what the $40 was. The note totals your items so you can check it matches the Actual. Press <strong>Enter</strong> to go to the next item, or to start a new one from the last, so you can type a receipt top to bottom; drag <strong>⠿</strong> to put items in the same order as the receipt.</span></div>
-      <div class="shortcut-row"><span>🤝 <strong>Split bills (Itemize)</strong> — each item has <strong>Whose</strong>: <strong>Mine</strong>, <strong>Split</strong> (divided by the number of people — set it with − / + under the total) or <strong>Theirs</strong>. Tax, shipping and coupons follow your share. The row's Actual becomes <strong>your share</strong>, and the receipt shows the bill total beside it. Tick <strong>I paid the whole bill</strong> when it all went on your card or account: that card or account is charged the full total, while your budget still counts only your share — and it tells you what the others owe you.</span></div>
+      <div class="shortcut-row"><span>🤝 <strong>Split bills (Itemize)</strong> — each item has <strong>Whose</strong>: <strong>Mine</strong>, <strong>Split</strong> (divided by the number of people — set it with − / + under the total) or <strong>Theirs</strong>. Bought more than one? Type it in <strong>Qty</strong> and the line works out Price each × Qty (empty means 1). Tax, shipping and coupons follow your share. The row's Actual becomes <strong>your share</strong>, and the receipt shows the bill total beside it. Tick <strong>I paid the whole bill</strong> when it all went on your card or account: that card or account is charged the full total, while your budget still counts only your share — and it tells you what the others owe you.</span></div>
       <div class="shortcut-row"><span>💵 <strong>Paycheck (Income)</strong> — open the note on any income row → Paycheck; enter pay date, hours, hourly rate, gross pay, taxes and deductions; net pay auto-fills the Received column. Gross pay is black, taxes red, deductions green for easy reading.</span></div>
       <div class="shortcut-row"><span>💳 <strong>Payment (Debt)</strong> — open the note on any debt row → Payment; log date paid, amount, type, interest charged and due date; remaining balance auto-fills the Remaining column</span></div>
       <div class="shortcut-row"><span>📈 <strong>Performance (Savings)</strong> — open the note on any savings row → Performance; enter account value and cost basis; market gain/loss and cumulative return % are auto-calculated and fill the Actual and Growth columns</span></div>
@@ -17759,14 +17762,18 @@ function renderEntryFields(section, id, template, entry, idx) {
     var itBlurCb = 'templateMoneyBlur(this,\'' + section + '\',\'' + id + '\',\'' + template + '\')';
     var itKind = entry.itkind || 'item';
     var _opt = function(v, label) { return '<option value="' + v + '"' + (itKind === v ? ' selected' : '') + '>' + label + '</option>'; };
-    return '<div style="display:flex;gap:10px;flex-wrap:wrap;">' +
-      '<div style="flex:0 0 84px;"><label style="' + labelStyle + '">Type</label>' +
+    // Type · Item · Qty · Price each · Whose fit one line in a desktop note (≈405px)
+    return '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+      '<div style="flex:0 0 78px;"><label style="' + labelStyle + '">Type</label>' +
       '<select data-key="itkind" style="' + inputStyle + 'cursor:pointer;" onchange="this.dataset.key=\'itkind\';' + cb + ';updateEntryTotal(\'' + section + '\',\'' + id + '\',\'' + template + '\')" onclick="event.stopPropagation()">' +
       _opt('item', 'Item') + _opt('tax', 'Tax') + _opt('shipping', 'Shipping') + _opt('coupon', 'Coupon') + '</select></div>' +
-      '<div style="flex:2;min-width:110px;"><label style="' + labelStyle + '">' + (itKind === 'coupon' ? 'Coupon / discount' : itKind === 'tax' ? 'Tax' : itKind === 'shipping' ? 'Shipping & handling' : 'Item') + '</label>' +
+      '<div style="flex:2;min-width:76px;"><label style="' + labelStyle + '">' + (itKind === 'coupon' ? 'Coupon / discount' : itKind === 'tax' ? 'Tax' : itKind === 'shipping' ? 'Shipping & handling' : 'Item') + '</label>' +
       '<input type="text" data-key="itname" value="' + String(entry.itname || '').replace(/"/g, '&quot;').replace(/</g, '&lt;') + '" placeholder="' + (itKind === 'coupon' ? 'e.g. promo code' : itKind === 'tax' ? 'e.g. sales tax' : itKind === 'shipping' ? 'e.g. standard shipping' : 'e.g. USB cable') + '" style="' + inputStyle + '" oninput="this.dataset.key=\'itname\';' + cb + '" onkeydown="itemizeKeyDown(event,this,\'' + section + '\',\'' + id + '\')" enterkeyhint="next" onclick="event.stopPropagation()"></div>' +
-      '<div style="' + fieldStyle + '"><label style="' + labelStyle + '">' + (itKind === 'coupon' ? 'Amount off' : 'Price') + '</label>' +
-      '<input type="text" inputmode="decimal" data-key="itprice" value="' + (entry.itprice ? (parseAmt(entry.itprice) < 0 ? '-' : '') + '$' + Math.abs(parseAmt(entry.itprice)).toFixed(2) : '') + '" placeholder="$0.00" style="' + inputStyle + '" onfocus="templateMoneyFocus(this)" onblur="' + itBlurCb + '" oninput="this.dataset.key=\'itprice\';' + cb + ';updateEntryTotal(\'' + section + '\',\'' + id + '\',\'' + template + '\')" onkeydown="itemizeKeyDown(event,this,\'' + section + '\',\'' + id + '\')" enterkeyhint="next" onclick="event.stopPropagation()"></div>' +
+      '<div class="it-qty-wrap" style="flex:0 0 40px;' + (itKind === 'item' ? '' : 'display:none;') + '"><label style="' + labelStyle + '">Qty</label>' +
+      '<input type="text" inputmode="decimal" data-key="itqty" value="' + escHtml(String(entry.itqty || '')) + '" placeholder="1" style="' + inputStyle + 'text-align:center;" oninput="this.value=this.value.replace(/[^0-9.]/g,\'\');this.dataset.key=\'itqty\';' + cb + ';updateEntryTotal(\'' + section + '\',\'' + id + '\',\'' + template + '\')" onkeydown="itemizeKeyDown(event,this,\'' + section + '\',\'' + id + '\')" enterkeyhint="next" onclick="event.stopPropagation()"></div>' +
+      '<div style="' + fieldStyle + '"><label style="' + labelStyle + '">' + (itKind === 'coupon' ? 'Amount off' : itKind === 'item' ? 'Price each' : 'Price') + '</label>' +
+      '<input type="text" inputmode="decimal" data-key="itprice" value="' + (entry.itprice ? (parseAmt(entry.itprice) < 0 ? '-' : '') + '$' + Math.abs(parseAmt(entry.itprice)).toFixed(2) : '') + '" placeholder="$0.00" style="' + inputStyle + '" onfocus="templateMoneyFocus(this)" onblur="' + itBlurCb + '" oninput="this.dataset.key=\'itprice\';' + cb + ';updateEntryTotal(\'' + section + '\',\'' + id + '\',\'' + template + '\')" onkeydown="itemizeKeyDown(event,this,\'' + section + '\',\'' + id + '\')" enterkeyhint="next" onclick="event.stopPropagation()">' +
+      '<div class="it-line"></div></div>' +
       (function() {
         // Whose item: only items have one — tax, shipping and coupons follow your share
         var who = entry.itwho === 'split' || entry.itwho === 'theirs' ? entry.itwho : 'mine';
@@ -17914,7 +17921,7 @@ function itemizeKeyDown(e, el, section, id) {
   if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return;
   e.preventDefault();
   if (monthIsLocked(currentMonthKey)) return;
-  var field = el.dataset.key;                         // itname | itprice
+  var field = el.dataset.key;                         // itname | itqty | itprice
   var container = document.getElementById('st-fields-' + id);
   if (!container) return;
   var cur = el.closest('.st-entry');
@@ -18375,11 +18382,20 @@ function updateEntryTotal(section, id, template) {
       var fg = parseFloat(String(vals.fuelgal || '').replace(/[,]/g, '')) || 0;
       entryTotal = (fp && fg) ? fp * fg : 0;
     } else if (entryType === 'itemize') {
-      var itAmt = parseAmt(vals.itprice);
+      var itAmt = itLineAmt(vals);   // items: price × qty
       hasItemize = true;
-      itEnts.push({ itkind: vals.itkind, itprice: vals.itprice, itwho: vals.itwho });
+      itEnts.push({ itkind: vals.itkind, itprice: vals.itprice, itwho: vals.itwho, itqty: vals.itqty });
+      var isItem = (vals.itkind || 'item') === 'item';
       var whoWrap = entryDiv.querySelector('.it-who-wrap');
-      if (whoWrap) whoWrap.style.display = (vals.itkind || 'item') === 'item' ? '' : 'none';
+      if (whoWrap) whoWrap.style.display = isItem ? '' : 'none';
+      var qtyWrap = entryDiv.querySelector('.it-qty-wrap');
+      if (qtyWrap) qtyWrap.style.display = isItem ? '' : 'none';
+      // "× 3 = $59.97" under the price once there's more than one
+      var lineEl = entryDiv.querySelector('.it-line');
+      if (lineEl) {
+        var q = itQty(vals), each = parseAmt(vals.itprice);
+        lineEl.textContent = (isItem && q !== 1 && each) ? '× ' + (+q.toFixed(3)) + ' = ' + (itAmt < 0 ? '−' : '') + '$' + Math.abs(itAmt).toFixed(2) : '';
+      }
       if (vals.itkind === 'coupon') { itCoupon += itAmt; entryTotal = -itAmt; }
       else if (vals.itkind === 'tax') { itTax += itAmt; entryTotal = itAmt; }
       else if (vals.itkind === 'shipping') { itShip += itAmt; entryTotal = itAmt; }
@@ -18450,6 +18466,9 @@ function updateEntryTotal(section, id, template) {
       if (itShip) parts.push('Shipping: ' + _f2(itShip));
       if (itCoupon) parts.push('Coupon: −' + _f2(itCoupon));
       totalEl.style.color = grandTotal >= 0 ? 'var(--sage)' : 'var(--blush)';
+      // Money adds up in floating point (25.98 + 20 + 5 = 50.980000000000004):
+      // the receipt total goes into Actual rounded to the cent.
+      grandTotal = Math.round(grandTotal * 100) / 100;
       var itM = itemizeMath(itEnts, rowData._splitN);
       if (!itM.anySplit) {
         totalEl.innerHTML = '<span style="display:block;font-weight:400;font-size:11px;color:var(--steel);padding-bottom:2px;">' + parts.join(' · ') + '</span>' +
@@ -18458,7 +18477,7 @@ function updateEntryTotal(section, id, template) {
       } else {
         // Split bill: Actual is your share; the whole bill is shown alongside.
         var other = grandTotal - itM.full;          // any non-itemize entries on the row
-        var yours = itM.mine + other;
+        var yours = Math.round((itM.mine + other) * 100) / 100;
         var paidAll = !!rowData._paidAll;
         var sArgs = '\'' + section + '\',\'' + id + '\'';
         var lockedM = monthIsLocked(currentMonthKey);
@@ -18528,12 +18547,24 @@ function updateEntryTotal(section, id, template) {
    Worked out from row._entries every time — nothing derived is stored — so a
    row copied into another month without its entries (copies never carry
    entries) can never charge a stale full amount. */
+/* Quantity on an itemized ITEM: the Price is for one, the line is Price × Qty.
+   Empty or not a positive number means 1, so every receipt made before Qty
+   existed adds up exactly as it did. Tax, shipping and coupons have no Qty. */
+function itQty(e) {
+  var q = parseFloat(String((e && e.itqty) || '').replace(/[^0-9.]/g, ''));
+  return (q > 0 && isFinite(q)) ? Math.min(q, 9999) : 1;
+}
+function itLineAmt(e) {
+  var p = parseAmt(e && e.itprice);
+  if (((e && e.itkind) || 'item') !== 'item') return p;
+  return Math.round(p * itQty(e) * 100) / 100;
+}
 function itemizeMath(entries, n) {
   n = Math.max(2, Math.min(20, parseInt(n, 10) || 2));
   var sub = 0, mineSub = 0, adj = 0, anySplit = false, anyShared = false;
   (entries || []).forEach(function(e) {
     if (!e) return;
-    var p = parseAmt(e.itprice);
+    var p = itLineAmt(e);   // an item's line = price × qty
     if (!p) return;
     var kind = e.itkind || 'item';
     if (kind === 'coupon') { adj -= p; return; }
