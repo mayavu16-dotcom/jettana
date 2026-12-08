@@ -8087,7 +8087,7 @@ body.month-locked .sec-card { -webkit-user-drag: none; }
       <div class="shortcut-row"><span>📅 <strong>Dates on a row</strong> — tap the date button on any row to open a calendar. It opens on the month you're budgeting; <strong>‹</strong> <strong>›</strong> step a month and <strong>«</strong> <strong>»</strong> jump a whole year. Click a day, or type one in the box — <strong>25</strong> for a day in the month shown, <strong>2/25</strong> or <strong>2/25/2025</strong> for any other — and it says the date back to you in words before you save. Same calendar on desktop and phone.</span></div>
       <div class="shortcut-row"><span>📅 <strong>Beginning balance date</strong> — open the note on any Checking row to set a beginning balance date; expenses dated before that date won't be deducted from the balance</span></div>
       <div class="shortcut-row"><span>✎ <strong>Row notes</strong> — click ≡ on any row → Add note; a gold dot appears on hover to indicate a note exists. Select words and press <strong>⌘B</strong> (Ctrl+B on Windows) to make them bold, or <strong>⌘⇧Y</strong> (Ctrl+Shift+Y) for a <strong>yellow highlight</strong>; press it again to undo. Or select the words and tap <strong>Aa</strong> → Bold or Highlight (works on a phone too).</span></div>
-      <div class="shortcut-row"><span>👁 <strong>Full name peek</strong> — long row names fade at the edge; hover (desktop) or tap once (mobile) to see the full text, tap again to edit. Works on locked months too, where it only ever shows the name.</span></div>
+      <div class="shortcut-row"><span>👁 <strong>Full name peek</strong> — long row names fade at the edge; hover (desktop) or tap once (mobile) to see the full text, tap again to edit. The same works for long text inside a note's templates, like an itemized item's name. Works on locked months too, where it only ever shows the name.</span></div>
       <div class="shortcut-row"><span>⧉ <strong>Copy / paste template entries</strong> — <strong>⧉</strong> on an entry copies that one, <strong>⧉ Copy all</strong> in the pill row takes every entry in the row. <strong>⎘ Paste</strong> drops them into another month or another row with every value intact — amounts, percentages, employer match, fund, status — and only the <strong>dates blanked</strong>. Pasting into a row that already has entries asks <strong>Add</strong> or <strong>Replace</strong> first; an empty row just pastes. Locked months refuse it. Same shape as Copy colour / Paste colour on the row menu.</span></div>
       <div class="shortcut-row"><span>🔗 <strong>Account links</strong> — keep a link to the institution behind a Debt, Checking or Savings &amp; Investments row: ≡ → Add link, paste the page you sign in on, name it whatever you like. The row's name is then underlined, and ≡ → Open takes you there in a new tab. The menu names the <strong>real web address</strong> rather than your label, so you always see where you're going first. Only secure (https) sites are accepted, the address is all that's stored — never a username or password — and the link carries into every new month. On a <strong>recurring</strong> row, a tick box in the editor also applies a new or removed link to the later months that row already repeats in. Paid rows aren't underlined, since the strikethrough already occupies that line.</span></div>
       <div class="shortcut-row"><span>◷ <strong>Pending charges</strong> — on a charge linked to a card (its number is the card's colour), ≡ → Mark as pending keeps it out of the card's balance until the bank posts it; ≡ → Mark as cleared (or the circle beside it in the card's list, or "Mark all as cleared" at the bottom of it) adds it. It still counts as spent in your totals. The card shows a dashed "$ pending" tag and its panel lists the pending charges and the total with them. Recurring card charges start each month pending, and one still pending at month end carries into next month's balance. To find pending charges, type "pending" in Search or tap the ◷ Pending chip beside it (with 📅 All months on, it finds them in every month).</span></div>
@@ -29906,6 +29906,12 @@ function renderGPChart() {
      <span>s, so the text has to be read from whichever place the element keeps
      it. Everything below — overflow test, placement, dismissal — is shared. */
   var PEEK_TEXT_SEL = '.ctp-label, .ctp-sec, .ctp-latest';
+  /* Text boxes that peek: row names, and the text fields inside a note's
+     templates (an itemized Item, a transaction description, a subscription
+     name…), which a narrow note cuts off too. Money and Qty boxes match the
+     selector as well, but their text is short, so isOverflowing() keeps them
+     from peeking. */
+  var PEEK_INPUT_SEL = '.erow-label-input, .st-entry input[type="text"]';
   function peekTextOf(el) {
     return el.tagName === 'INPUT' ? el.value : (el.textContent || '').trim();
   }
@@ -29956,7 +29962,7 @@ function renderGPChart() {
 
   document.addEventListener('mouseover', function(e) {
     if (coarse) return;
-    var inp = (e.target.closest && e.target.closest('.erow-label-input'))
+    var inp = (e.target.closest && e.target.closest(PEEK_INPUT_SEL))
            || (e.target.closest && e.target.closest(PEEK_TEXT_SEL))
            || lockedLabelAt(e.clientX, e.clientY, e.target);
     if (!inp || document.activeElement === inp) return;
@@ -29966,7 +29972,7 @@ function renderGPChart() {
     if (!e.target.closest) return;
     // On a locked month the pointer never enters the input itself, so leaving
     // the ROW is what has to dismiss it.
-    if (e.target.closest('.erow-label-input') || e.target.closest('.erow')
+    if (e.target.closest(PEEK_INPUT_SEL) || e.target.closest('.erow')
         || e.target.closest(PEEK_TEXT_SEL) || e.target.closest('.ctp-row')) hidePeek();
   });
   document.addEventListener('mousedown', hidePeek);
@@ -29979,7 +29985,7 @@ function renderGPChart() {
   document.addEventListener('touchend', function(e) {
     if (!coarse) return;
     var t = e.changedTouches && e.changedTouches[0];
-    var inp = (e.target.closest && e.target.closest('.erow-label-input'))
+    var inp = (e.target.closest && e.target.closest(PEEK_INPUT_SEL))
            || (t ? lockedLabelAt(t.clientX, t.clientY, e.target) : null);
     if (!inp) return;
     if (document.activeElement === inp) return;          // already editing
@@ -29997,11 +30003,11 @@ function renderGPChart() {
   }, { passive: false });
   document.addEventListener('touchstart', function(e) {
     if (!peekArmed) return;
-    var inp = e.target.closest && e.target.closest('.erow-label-input');
+    var inp = e.target.closest && e.target.closest(PEEK_INPUT_SEL);
     if (inp !== peekArmed) disarmPeek();
   }, { passive: true });
   document.addEventListener('focusout', function(e) {
-    if (e.target.closest && e.target.closest('.erow-label-input')) hidePeek();
+    if (e.target.closest && e.target.closest(PEEK_INPUT_SEL)) hidePeek();
   });
   window.addEventListener('scroll', hidePeek, true);
   window.addEventListener('resize', hidePeek);
