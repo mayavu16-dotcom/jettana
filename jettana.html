@@ -7421,7 +7421,7 @@ body.month-locked .sec-card { -webkit-user-drag: none; }
 
         <div class="askme-item">
           <button class="askme-q" onclick="toggleAskMe(this)">What does "Mark as exempt" do?<span class="askme-q-arrow">▾</span></button>
-          <div class="askme-a">Exempt behaves differently by section type. On <strong>expense rows</strong>, the Actual value is <strong>excluded from section totals</strong> — great for employer-paid benefits or stipends you want documented without affecting budget math. On <strong>Checking and Savings rows</strong>, the balance still counts in that section's own totals, but is <strong>excluded from Total Saved and Net Worth</strong> — useful for accounts you track but don't consider yours (a shared account, a business float). Either way the amount shows faded so you can tell at a glance, and an <strong>exempt</strong> badge appears (stepping aside for the note dot if the row has a note).</div>
+          <div class="askme-a">Exempt behaves differently by section type. On <strong>expense rows</strong>, the Actual value is <strong>excluded from section totals</strong> — great for employer-paid benefits or stipends you want documented without affecting budget math. On <strong>Savings rows</strong>, the balance is <strong>left out of Total Savings, Total Saved and Net Worth</strong> (hover Total Savings to see the exempt amount). On <strong>Checking rows</strong>, the balance still counts in that section's own totals, but is <strong>excluded from Net Worth</strong> — useful for accounts you track but don't consider yours (a shared account, a business float). Either way the amount shows faded so you can tell at a glance, and an <strong>exempt</strong> badge appears (stepping aside for the note dot if the row has a note).</div>
         </div>
 
         <div class="askme-item">
@@ -13066,12 +13066,12 @@ function _savingsSplitData() {
 
 function showSavingsBreakdown(anchor) {
   var d = _savingsSplitData();
-  if (!d.total) return;
+  if (!d.total && !d.exemptSum) return;
   var pop = _savingsBreakdownPop();
   var pinned = breakdownIsPinned('savings-breakdown-pop');
   var esc = function(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;'); };
   var html = pinned ? breakdownHeader('Saved vs invested') : '<div class="ibp-title">Saved vs invested</div>';
-  var sPct = Math.round(d.sSum / d.total * 100);
+  var sPct = d.total ? Math.round(d.sSum / d.total * 100) : 0;
   function group(title, list, sum, pct, cls) {
     var h = '<div class="ibp-row ibp-total" style="border-top:none;margin-top:2px;padding-top:2px;"><span>' + title + '</span><span>' + _fmtMoney(sum) + ' · ' + pct + '%</span></div>';
     list.forEach(function(it) {
@@ -13082,12 +13082,11 @@ function showSavingsBreakdown(anchor) {
   if (d.saved.length) html += group('💰 Saved', d.saved, d.sSum, sPct, 'save');
   if (d.invested.length) html += group('📈 Invested', d.invested, d.iSum, 100 - sPct, 'invest');
   html += '<div class="ibp-row ibp-total"><span>Total</span><span>' + _fmtMoney(d.total) + '</span></div>';
-  // The section footer's "Total Savings" includes exempt accounts; this panel's
-  // Total does not. Anchored there, show the gap rather than leaving the user
-  // to wonder why the panel is lower than the figure they hovered.
+  // Exempt accounts aren't in the footer's Total Savings (nor Total Saved);
+  // hovering the footer is the one place their amount shows.
   if (d.exemptSum > 0 && anchor && anchor.id === 'ft-savings-0') {
     html += '<div class="ibp-row ibp-sub"><span>Exempt (not counted)</span><span>' + _fmtMoney(d.exemptSum) + '</span></div>' +
-      '<div class="ibp-row ibp-total"><span>Section total</span><span>' + _fmtMoney(d.total + d.exemptSum) + '</span></div>';
+      '<div class="ibp-row ibp-total"><span>With exempt</span><span>' + _fmtMoney(d.total + d.exemptSum) + '</span></div>';
   }
   if (pinned) html += '<div style="font-size:9.5px;color:var(--steel);padding-top:5px;">Tap an account to flip Saved ↔ Invested</div>';
   pop.innerHTML = html;
@@ -14016,6 +14015,31 @@ document.addEventListener('touchstart', function(e) {
   if ('ontouchstart' in window && !e.target.closest('#balance-sum-card')) hideBalanceBreakdown();
 }, { passive: true });
 
+function savingsGrowthTotal(all, mk) {
+  // Exempt accounts are left out, like Total Savings beside it (Maya, Dec 7).
+  // ONE calculation for the Growth footer: recalc() and the template path
+  // (applyToColumn) both call this, so the footer can't show two numbers.
+  var d = all[mk] || {};
+  var prevKeys = allMonthKeys().filter(function(k) { return k < mk; });
+  var prevSavRows = prevKeys.length ? ((all[prevKeys[0]] && all[prevKeys[0]].savings) || []) : [];
+  var total = 0;
+  (d.savings || []).forEach(function(row) {
+    if (row.exempt) return;
+    var stored = parseFloat(row.gains);
+    if (row.gains !== '' && row.gains !== null && row.gains !== undefined && !isNaN(stored) && stored !== 0) {
+      total += stored;
+    } else {
+      var prevRow = prevSavingsRow(row, prevSavRows, d.savings || []);
+      if (prevRow && prevRow.actual && row.actual) {
+        var prevActual = parseFloat(prevRow.actual) || 0;
+        var curActual  = parseFloat(row.actual)  || 0;
+        if (prevActual !== 0 && curActual !== 0) total += curActual - prevActual;
+      }
+    }
+  });
+  return total;
+}
+
 function recalc() {
   // Reads from storage, and recalc always runs after the write, so the goal
   // total stays in step with whatever was just typed.
@@ -14078,29 +14102,13 @@ function recalc() {
   if (addIncomeBtn) addIncomeBtn.classList.toggle('nudge', incIsEmpty);
   const savA = sum(d.savings,   'actual');
   // Growth: use stored gains if manually set, otherwise compute curActual - prevActual
-  var savG = (function() {
-    var prevKeys = allMonthKeys().filter(function(k) { return k < currentMonthKey; });
-    var prevSavRows = prevKeys.length ? ((all[prevKeys[0]] && all[prevKeys[0]].savings) || []) : [];
-    var total = 0;
-    (d.savings || []).forEach(function(row) {
-      var stored = parseFloat(row.gains);
-      if (row.gains !== '' && row.gains !== null && row.gains !== undefined && !isNaN(stored) && stored !== 0) {
-        total += stored;
-      } else {
-        var prevRow = prevSavingsRow(row, prevSavRows, d.savings || []);
-        if (prevRow && prevRow.actual && row.actual) {
-          var prevActual = parseFloat(prevRow.actual) || 0;
-          var curActual  = parseFloat(row.actual)  || 0;
-          if (prevActual !== 0 && curActual !== 0) total += curActual - prevActual;
-        }
-      }
-    });
-    return total;
-  })();
+  var savG = savingsGrowthTotal(all, currentMonthKey);
   const houB = sum(d.housing,   'budget');  const houA = sum(d.housing,   'actual');
   const chkB = sum(d.checking,  'beginning'); const chkE = sum(d.checking, 'ending');
   const chkBAll = sumAll(d.checking, 'beginning'); const chkEAll = sumAll(d.checking, 'ending');
-  const savAAll = sumAll(d.savings, 'actual');
+  // Exempt accounts are left out of the Savings header/footer total (Maya, Dec 7):
+  // it now matches Total Saved. The exempt amount shows only in the hover popup.
+  const savAAll = sum(d.savings, 'actual');
   const traB = sum(d.transport, 'budget');  const traA = sum(d.transport, 'actual');
   const dbtC = sum(d.debt,      'current'); const dbtR = sum(d.debt,      'remaining');
   const fooB = sum(d.food,      'budget');  const fooA = sum(d.food,      'actual');
@@ -18623,8 +18631,7 @@ function applyToColumn(section, id, amount, label) {
   // Force savings growth footer update immediately
   if (section === 'savings') {
     var all2 = loadAll();
-    var savRows = (all2[currentMonthKey] && all2[currentMonthKey].savings) || [];
-    var savG = sum(savRows, 'gains');
+    var savG = savingsGrowthTotal(all2, currentMonthKey);   // same number recalc() shows
     var el = document.getElementById('ft-savings-1');
     if (el) {
       if (!savG || savG === 0) {
