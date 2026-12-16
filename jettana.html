@@ -7582,7 +7582,7 @@ body.month-locked .sec-card { -webkit-user-drag: none; }
 
         <div class="askme-item">
           <button class="askme-q" onclick="toggleAskMe(this)">How do I make a checklist for a move, trip or event?<span class="askme-q-arrow">▾</span></button>
-          <div class="askme-a">Open the <strong>☑ checklist</strong> (the ☑ in the Notes header) and tap <strong>+ New list</strong>. Give it a name like "📦 Moving" and, if you like, a <strong>target date</strong>. It gets its own tab next to <strong>This month</strong>, with a countdown ("📦 Moving · 31 days"). A list isn't tied to a month: it shows on every month until you tap <strong>Finish list</strong> (it turns green with 🎉 once everything is ticked). Finished lists move to <strong>Done</strong>, where you can <strong>Reopen</strong> one, <strong>Use again</strong> for a fresh unticked copy next time, or delete it. Your monthly reminders stay on the <strong>This month</strong> tab, separate from your lists. Lists sync to your account like the rest of your budget.</div>
+          <div class="askme-a">Open the <strong>☑ checklist</strong> (the ☑ in the Notes header) and tap <strong>+ New list</strong>. Give it a name like "📦 Moving" and, if you like, a <strong>target date</strong>. It gets its own tab next to <strong>This month</strong>, with a countdown ("📦 Moving · 31 days"). A list isn't tied to a month: it shows on every month until you tap <strong>Finish list</strong> (it turns green with 🎉 once everything is ticked). Finished lists move to <strong>Done</strong>, where you can <strong>Reopen</strong> one, <strong>Use again</strong> for a fresh unticked copy next time, or delete it. Forgot a step? Tap an item to edit it and press <strong>Enter</strong>: a new item opens right under it (this works in <strong>This month</strong> too). Your monthly reminders stay on the <strong>This month</strong> tab, separate from your lists. Lists sync to your account like the rest of your budget.</div>
         </div>
 
         <div class="askme-item">
@@ -10407,6 +10407,10 @@ function _mchkSaveHist(items) {
   saveAll(all);
 }
 var _mchkShowHist = false;   // view state only — not persisted
+/* Enter while editing an item opens an empty "insert" box right under it, so a
+   forgotten step can go in the right place (Maya, Dec 15). Only the id of the
+   item it follows is kept — nothing is saved until something is typed. */
+var _mchkInsertAfter = null;
 function _mchkSave(items) {
   var lt = _mchkListTab();
   if (lt) { _listUpdate(lt, function(l) { l.items = items.slice(0, 300); }); return; }
@@ -10450,6 +10454,10 @@ function toggleMonthChecklistSize() {
 function renderMonthChecklist() {
   var wrap = document.getElementById('mchk-items');
   if (!wrap) return;
+  var _insDraft = '';
+  // Keep half-typed text only when the panel redraws by itself; a box that
+  // was just saved or closed (data-settled) carries nothing over.
+  wrap.querySelectorAll('.mchk-insert input').forEach(function(i) { i.dataset.redraw = '1'; if (!i.dataset.settled) _insDraft = i.value; });
   var title = document.getElementById('mchk-title');
   var _tab = _mchkTab(), _lt = _mchkListTab(), _lst = _lt ? _listById(_lt) : null;
   if (title) title.textContent = _lst ? _lst.name
@@ -10492,12 +10500,16 @@ function renderMonthChecklist() {
       var input = document.createElement('input');
       input.type = 'text'; input.value = it.text; input.maxLength = 200;
       input.style.cssText = 'flex:1;font-family:inherit;font-size:' + _fs + ';border:1px solid var(--mist);border-radius:6px;padding:3px 6px;background:transparent;color:var(--ink);outline:none;min-width:0;';
+      input.enterKeyHint = 'next';
       input.onkeydown = function(e) {
-        if (e.key === 'Enter') { input.blur(); }
+        if (e.key === 'Enter') { e.preventDefault(); input.dataset.next = '1'; input.blur(); }
         if (e.key === 'Escape') { input.dataset.cancel = '1'; renderMonthChecklist(); }
       };
       input.onblur = function() {
-        if (input.dataset.cancel) return;
+        if (input.dataset.cancel || input.dataset.done) return;
+        input.dataset.done = '1';
+        var next = !!input.dataset.next;
+        if (next) _mchkInsertAfter = it.id;   // set first: the save below redraws
         editMonthChecklistItem(it.id, input.value);
       };
       row.replaceChild(input, txt);
@@ -10511,7 +10523,11 @@ function renderMonthChecklist() {
     del.onclick = function() { removeMonthChecklistItem(it.id); };
     row.appendChild(cb); row.appendChild(txt); row.appendChild(del);
     wrap.appendChild(row);
+    if (_mchkInsertAfter === it.id) { var _ir = _mchkInsertRow(it.id, _fs); _ir.querySelector('input').value = _insDraft; wrap.appendChild(_ir); }
   });
+  if (_mchkInsertAfter && !items.some(function(i) { return i.id === _mchkInsertAfter; })) _mchkInsertAfter = null;
+  var _ins = wrap.querySelector('.mchk-insert input');
+  if (_ins) setTimeout(function() { if (_ins.isConnected) _ins.focus(); }, 0);
   var doneCount = items.filter(function(i) { return i.done; }).length;
   if (doneCount) {
     var clr = document.createElement('button');
@@ -10602,6 +10618,53 @@ function editMonthChecklistItem(id, newText) {
 }
 function removeMonthChecklistItem(id) {
   _mchkSave(_mchkItems().filter(function(it) { return it.id !== id; }));
+  renderMonthChecklist();
+}
+/* The empty box under an item. Enter with text: saves it right after that
+   item and opens another box under the new one, so several can go in a row.
+   Enter on an empty box, Escape, or tapping away: closes it, saves nothing. */
+function _mchkInsertRow(afterId, fs) {
+  var row = document.createElement('div');
+  row.className = 'mchk-insert';
+  row.style.cssText = 'display:flex;align-items:center;gap:8px;padding:3px 4px 5px 26px;';
+  var input = document.createElement('input');
+  input.type = 'text'; input.maxLength = 200; input.placeholder = 'New item…';
+  input.enterKeyHint = 'next';
+  input.style.cssText = 'flex:1;font-family:inherit;font-size:' + fs + ';border:1px dashed var(--sage);border-radius:6px;padding:4px 7px;background:transparent;color:var(--ink);outline:none;min-width:0;';
+  var settled = false;
+  var settle = function() { settled = true; input.dataset.settled = '1'; };
+  var close = function() { if (settled) return; settle(); _mchkInsertAfter = null; renderMonthChecklist(); };
+  input.onkeydown = function(e) {
+    if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    var t = input.value.trim();
+    if (!t) { close(); return; }
+    settle();
+    insertMonthChecklistItemAfter(afterId, t);
+  };
+  input.onblur = function() {
+    if (settled) return;
+    // The panel is redrawing under it (a sync, a tick elsewhere). Chrome fires
+    // this blur just BEFORE the box leaves the page, so isConnected can't tell;
+    // renderMonthChecklist marks the box first. The new drawing reopens it.
+    if (input.dataset.redraw || !input.isConnected) return;
+    // Tapping away keeps what was typed (like the edit box), then closes.
+    var t = input.value.trim();
+    settle();
+    _mchkInsertAfter = null;
+    if (t) insertMonthChecklistItemAfter(afterId, t, true); else renderMonthChecklist();
+  };
+  row.appendChild(input);
+  return row;
+}
+function insertMonthChecklistItemAfter(afterId, text, stop) {
+  var items = _mchkItems().slice();
+  var at = items.findIndex(function(i) { return i.id === afterId; });
+  var it = { id: 'r' + Date.now() + Math.floor(Math.random() * 1000), text: String(text).slice(0, 200), done: false };
+  items.splice(at < 0 ? items.length : at + 1, 0, it);
+  _mchkSave(items);
+  _mchkInsertAfter = stop ? null : it.id;   // keep going under the new one
   renderMonthChecklist();
 }
 // Drag (mouse + touch), mirroring the other floating panels; restores open state on load
@@ -31489,6 +31552,7 @@ function _mchkTab() {
 function _mchkSetTab(t) {
   try { appStore.setItem(nsKey('intentra_mchk_tab'), t); } catch (e) {}
   _mchkShowHist = false;
+  _mchkInsertAfter = null;
   renderMonthChecklist();
   var inp = document.getElementById(t === 'new' ? 'lst-new-name' : 'mchk-input');
   if (inp && !('ontouchstart' in window)) inp.focus();
