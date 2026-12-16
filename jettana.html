@@ -5508,6 +5508,10 @@ body.font-large.text-bold .erow-label-input {
 .gp-stat span { display: block; font-size: 10px; color: var(--steel); letter-spacing: 0.3px; }
 .gp-stat strong { display: block; font-size: 14.5px; color: var(--ink); margin-top: 2px; }
 @media (max-width: 560px) { .gp-field { flex: 1 1 45%; } .gp-stat { flex: 1 1 45%; } }
+/* ── Spending trends: custom range ───────────────────────── */
+.trends-custom { align-items:center; gap:5px; font-size:11px; color:var(--steel); }
+.trends-custom select { font-family:'Outfit',sans-serif; font-size:11.5px; font-weight:600; color:var(--ink); background:transparent; border:1px solid var(--mist); border-radius:6px; padding:3px 4px; cursor:pointer; }
+@media (pointer: coarse) { .trends-custom select { padding:6px 6px; font-size:13px; } }
 /* ── 🔒 Deposit ─────────────────────────────────────────── */
 .erow-num-input.has-dep::placeholder { color:#4A63A0; font-style:italic; font-weight:500; opacity:1; }
 .dark .erow-num-input.has-dep::placeholder { color:#9DB3DC; }
@@ -7546,7 +7550,7 @@ body.month-locked .sec-card { -webkit-user-drag: none; }
 
         <div class="askme-item">
           <button class="askme-q" onclick="toggleAskMe(this)">How do I see my spending over time?<span class="askme-q-arrow">▾</span></button>
-          <div class="askme-a">Open <strong>⋯ → Insights → Spending Trends</strong>. Each bar is one month's total spending, and the <strong>gold dashed line</strong> is your average — so you can instantly see which months ran high. <strong>Tap a bar</strong> and it splits into colored blocks showing what made up that month, with the full breakdown listed below. Tap <strong>⭐ Peaks</strong> to flip the list to each category's highest month — tap any underlined month there to jump straight to those rows in your tracker. If anything looks unfamiliar, the <strong>?</strong> button explains how to read it all.</div>
+          <div class="askme-a">Open <strong>⋯ → Insights → Spending Trends</strong>. Each bar is one month's total spending, and the <strong>gold dashed line</strong> is your average — so you can instantly see which months ran high. Choose how far back with <strong>6M</strong>, <strong>YTD</strong>, <strong>1Y</strong> or <strong>All</strong>, or tap <strong>Custom</strong> and pick the first and last month, like Mar 2025 to Aug 2025. <strong>Tap a bar</strong> and it splits into colored blocks showing what made up that month, with the full breakdown listed below. Tap <strong>⭐ Peaks</strong> to flip the list to each category's highest month — tap any underlined month there to jump straight to those rows in your tracker. If anything looks unfamiliar, the <strong>?</strong> button explains how to read it all.</div>
         </div>
 
         <div class="askme-item">
@@ -7672,6 +7676,12 @@ body.month-locked .sec-card { -webkit-user-drag: none; }
       <span id="trends-range-ytd" class="nw-chip" onclick="setTrendsRange('ytd')">YTD</span>
       <span id="trends-range-1y" class="nw-chip" onclick="setTrendsRange('1y')">1Y</span>
       <span id="trends-range-all" class="nw-chip" onclick="setTrendsRange('all')">All</span>
+      <span id="trends-range-custom" class="nw-chip" onclick="setTrendsRange('custom')" title="Pick the first and last month yourself">Custom</span>
+      <span id="trends-custom" class="trends-custom" style="display:none;">
+        <select id="trends-from" onchange="setTrendsCustom()" aria-label="First month"></select>
+        <span>to</span>
+        <select id="trends-to" onchange="setTrendsCustom()" aria-label="Last month"></select>
+      </span>
       <span id="trends-window-total" style="margin-left:auto;display:inline-flex;align-items:baseline;gap:10px;white-space:nowrap;"></span>
     </div>
     <div id="trends-help" style="display:none;margin:2px 0 6px;padding:10px 14px;background:var(--mist-light);border-radius:10px;font-size:11.5px;line-height:1.75;color:var(--steel);">
@@ -8254,7 +8264,7 @@ body.month-locked .sec-card { -webkit-user-drag: none; }
     <div class="shortcuts-group">
       <div class="shortcuts-group-title">Insights</div>
       <div class="shortcut-row"><span>📅 <strong>Spending Calendar</strong> — ⋯ → Insights → Spending Calendar; see daily spending laid out on a calendar grid with weekly totals. Filter by section, search by transaction name, and tap any day for a breakdown. Tap a transaction in that breakdown to jump straight to its row in the tracker — useful when reconciling. Drag to reposition over the tracker.</span></div>
-      <div class="shortcut-row"><span>📊 <strong>Spending Trends</strong> — ⋯ → Insights → Spending Trends; bar chart of your last 6 months with a dashed gold line marking your average monthly spend. Tap any bar and it splits into colored blocks — one per category, sized by its share — with a full breakdown below. Tap ⭐ Peaks for each category's highest month (with its monthly average, or "one-time" for one-offs) — tap the month name to jump straight to those rows, and the last line shows your worst-case month if everything peaked at once. Tap ? for a quick guide to reading the chart. Drag to reposition.</span></div>
+      <div class="shortcut-row"><span>📊 <strong>Spending Trends</strong> — ⋯ → Insights → Spending Trends; bar chart of your last 6 months (or YTD, 1Y, All, or <strong>Custom</strong>: pick any first and last month) with a dashed gold line marking your average monthly spend. Tap any bar and it splits into colored blocks — one per category, sized by its share — with a full breakdown below. Tap ⭐ Peaks for each category's highest month (with its monthly average, or "one-time" for one-offs) — tap the month name to jump straight to those rows, and the last line shows your worst-case month if everything peaked at once. Tap ? for a quick guide to reading the chart. Drag to reposition.</span></div>
       <div class="shortcut-row"><span>🔁 <strong>Recurring items</strong> — ⋯ → Insights → Spending Trends → 🔁 Items; what each recurring bill actually costs per month, ranked by average, with the number of months behind each figure. Follows the 6M / YTD / 1Y / All chips, so YTD gives you the year. A bill that never changes says "same every month" instead of an average; a variable one names its highest month — tap it to open that month. Items are matched by name, so renaming one starts a fresh series.</span></div>
       <div class="shortcut-row"><span>🧾 <strong>Monthly Summary breakdowns</strong> — hover or tap the Income, Spent or Balance row at the bottom of your dashboard to see how it was worked out. Spent lists each section with Planned against Actual, Income lists each source, and Balance spells out the subtraction. A section whose budget you typed yourself is marked "your budget", and the Planned column uses your figure rather than the sum of the rows.</span></div>
       <div class="shortcut-row"><span>📈 <strong>Net Worth Trend</strong> — ⋯ → Insights → Net worth trend; a line chart of your net worth (checking + savings − debt) by month. Pick 6M, YTD, 1Y, All, or a custom start month. Tap any point on the line to jump straight to that month — drag the chart aside first and it stays open, so you can step through months one dot at a time. The summary shows your growth, how far apart the months are, and — optionally — your age across the range. Drag to reposition.</span></div>
@@ -27512,6 +27522,8 @@ var TREND_EXPENSE_SECTIONS = ['housing','transport','food','health','subscriptio
 function showTrends() {
   var el = document.getElementById('trends-overlay');
   if (el) el.style.display = 'flex';
+  _trendsRenderCustomPickers();   // a Custom range's months may have grown since
+  _trendsSubtitle();
   renderTrendsChart();
 }
 
@@ -30373,12 +30385,78 @@ function renderGPChart() {
 })();
 
 var _trendsView = 'expenses';   // 'expenses' | 'income'
-var _trendsRange = '6m';        // '6m' | 'ytd' | '1y' | 'all'
+var _trendsRange = '6m';        // '6m' | 'ytd' | '1y' | 'all' | 'custom'
+
+/* Custom range: any first and last month (Maya, Dec 16). Remembered on this
+   device (nsKey, so the demo keeps its own); the ends are kept as month keys. */
+function _trendsCustomRange() {
+  var r = null;
+  try { r = JSON.parse(appStore.getItem(nsKey('intentra_trends_custom')) || 'null'); } catch (e) {}
+  var ok = function(v) { return typeof v === 'string' && /^\d{4}-\d{2}$/.test(v); };
+  if (r && ok(r.from) && ok(r.to)) return r.from <= r.to ? r : { from: r.to, to: r.from };
+  // First time: the last 6 months that have something in them
+  var keys = Object.keys(loadAll()).filter(function(k) { return /^\d{4}-\d{2}$/.test(k); }).sort();
+  if (!keys.length) { var t = _todayISO().slice(0, 7); return { from: t, to: t }; }
+  return { from: keys[Math.max(0, keys.length - 6)], to: keys[keys.length - 1] };
+}
+function _trendsMonthsBetween(from, to) {
+  var out = [], y = +from.slice(0, 4), m = +from.slice(5, 7) - 1;
+  for (var i = 0; i < 60; i++) {                       // same 5-year cap as All
+    var d = new Date(y, m + i, 1);
+    var k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+    if (k > to) break;
+    out.push(k);
+  }
+  return out;
+}
+function _trendsRenderCustomPickers() {
+  var wrap = document.getElementById('trends-custom');
+  if (!wrap) return;
+  wrap.style.display = _trendsRange === 'custom' ? 'inline-flex' : 'none';
+  if (_trendsRange !== 'custom') return;
+  var keys = Object.keys(loadAll()).filter(function(k) { return /^\d{4}-\d{2}$/.test(k); }).sort();
+  var r = _trendsCustomRange();
+  // Every month from the first logged one to whichever is later: the last logged or today
+  var last = keys.length ? keys[keys.length - 1] : r.to, today = _todayISO().slice(0, 7);
+  var span = _trendsMonthsBetween(keys.length ? keys[0] : r.from, last > today ? last : today);
+  var opts = function(sel) {
+    return span.map(function(k) {
+      var lbl = TREND_MONTHS[+k.slice(5, 7) - 1] + ' ' + k.slice(0, 4);
+      return '<option value="' + k + '"' + (k === sel ? ' selected' : '') + '>' + lbl + '</option>';
+    }).join('');
+  };
+  document.getElementById('trends-from').innerHTML = opts(r.from);
+  document.getElementById('trends-to').innerHTML = opts(r.to);
+}
+function setTrendsCustom() {
+  var f = document.getElementById('trends-from'), t = document.getElementById('trends-to');
+  if (!f || !t) return;
+  var a = f.value, b = t.value;
+  if (a > b) { var x = a; a = b; b = x; }
+  try { appStore.setItem(nsKey('intentra_trends_custom'), JSON.stringify({ from: a, to: b })); } catch (e) {}
+  setTrendsRange('custom');
+}
+/* What the window is, in words, for the subtitle */
+function trendsRangeLabel() {
+  if (_trendsRange === 'ytd') return 'This year so far';
+  if (_trendsRange === '1y') return 'Last 12 months';
+  if (_trendsRange === 'all') return 'All your months';
+  if (_trendsRange === 'custom') {
+    var r = _trendsCustomRange(), f = function(k) { return TREND_MONTHS[+k.slice(5, 7) - 1] + ' ' + k.slice(0, 4); };
+    return r.from === r.to ? f(r.from) : f(r.from) + ' – ' + f(r.to);
+  }
+  return 'Last 6 months';
+}
+function _trendsSubtitle() {
+  var sub = document.getElementById('trends-subtitle-text');
+  if (sub) sub.textContent = trendsRangeLabel() + (_trendsView === 'income' ? ' of take-home income' : ' of expenses') + ' · tap a bar for details';
+}
 
 function _trendsMonthKeys() {
   var all = loadAll();
   var now = new Date();
   var count;
+  if (_trendsRange === 'custom') { var cr = _trendsCustomRange(); return _trendsMonthsBetween(cr.from, cr.to); }
   if (_trendsRange === 'ytd') count = now.getMonth() + 1;
   else if (_trendsRange === '1y') count = 12;
   else if (_trendsRange === 'all') {
@@ -30400,10 +30478,12 @@ function _trendsMonthKeys() {
 
 function setTrendsRange(r) {
   _trendsRange = r;
-  ['6m', 'ytd', '1y', 'all'].forEach(function(x) {
+  ['6m', 'ytd', '1y', 'all', 'custom'].forEach(function(x) {
     var c = document.getElementById('trends-range-' + x);
     if (c) c.classList.toggle('active', x === r);
   });
+  _trendsRenderCustomPickers();
+  _trendsSubtitle();
   _trendsSelectedIdx = -1;   // re-select the latest month in the new window
   renderTrendsChart();
   if (_trendsPeaksMode) renderTrendsPeaks();
@@ -30675,8 +30755,7 @@ function toggleTrendsView() {
     btn.style.color = inc ? 'white' : 'var(--steel)';
     btn.style.borderColor = inc ? 'var(--sage)' : 'var(--mist)';
   }
-  var sub = document.getElementById('trends-subtitle-text');
-  if (sub) sub.textContent = inc ? 'Last 6 months of take-home income · tap a bar for details' : 'Last 6 months of expenses · tap a bar for details';
+  _trendsSubtitle();   // says which months, and income or expenses
   // Peaks is an expenses tool — hide it (and exit it) in income view
   var pk = document.getElementById('trends-peaks-btn');
   if (pk) pk.style.display = inc ? 'none' : '';
