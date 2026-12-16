@@ -5508,6 +5508,10 @@ body.font-large.text-bold .erow-label-input {
 .gp-stat span { display: block; font-size: 10px; color: var(--steel); letter-spacing: 0.3px; }
 .gp-stat strong { display: block; font-size: 14.5px; color: var(--ink); margin-top: 2px; }
 @media (max-width: 560px) { .gp-field { flex: 1 1 45%; } .gp-stat { flex: 1 1 45%; } }
+/* ── 🔒 Deposit ─────────────────────────────────────────── */
+.erow-num-input.has-dep::placeholder { color:#4A63A0; font-style:italic; font-weight:500; opacity:1; }
+.dark .erow-num-input.has-dep::placeholder { color:#9DB3DC; }
+.dep-credit { margin:6px 10px 0; padding:6px 9px; border-radius:7px; background:rgba(107,127,168,0.10); border:1px solid rgba(107,127,168,0.3); font-size:11.5px; line-height:1.45; color:var(--ink); }
 /* ── Lists (tabs in the ☑ panel) ─────────────────────────── */
 .mchk-tabs { display:flex; gap:4px; padding:8px 10px 6px; overflow-x:auto; scrollbar-width:none; border-bottom:1px solid var(--mist); }
 .mchk-tabs::-webkit-scrollbar { display:none; }
@@ -7586,6 +7590,11 @@ body.month-locked .sec-card { -webkit-user-drag: none; }
         </div>
 
         <div class="askme-item">
+          <button class="askme-q" onclick="toggleAskMe(this)">How do I track a holding deposit?<span class="askme-q-arrow">▾</span></button>
+          <div class="askme-a">Use it when you pay part of a bill early, like a <strong>holding deposit</strong> that comes off your first month's rent. In the month you paid it, open a row's note (for example a "New apartment rent" row) and tap <strong>🔒 Deposit</strong>. Enter the amount, the date, which month's bill it <strong>goes toward</strong>, and that bill's row name. The deposit counts as spending in the month you paid it. In the bill's month, the row with that name shows what's <strong>left to pay</strong> in its Actual box (for example "$1,500 left" when the rent is $2,000), <strong>Bills due</strong> counts only what's left, and its note says where the deposit went. Enter what you actually pay that month, and the two months add up to the full bill. The bill's month doesn't need to exist yet. Like other note entries, the deposit becomes the Actual of the row you add it to, so add it to its own row rather than a row that already has an amount.</div>
+        </div>
+
+        <div class="askme-item">
           <button class="askme-q" onclick="toggleAskMe(this)">How much can I actually afford to save each month?<span class="askme-q-arrow">▾</span></button>
           <div class="askme-a">Open <strong>⋯ → Insights → 🧮 Plan my savings</strong>. Enter your average take-home pay and average monthly expenses and it works out what's genuinely left over. There's a second half for retirement: put in your gross pay, your contribution %, and your employer's match, and it shows what a pre-tax contribution actually costs your take-home — usually less than you'd expect, since the contribution comes out before tax. If your employer matches, it also shows what you'd be leaving behind by contributing under the match.</div>
         </div>
@@ -8603,6 +8612,7 @@ var _shotUrls = {};      // path → { url, until }
 var _shotBusy = {};      // rowId → uploads in flight
 var _shotView = null;
 var LISTS_MAX = 20;       // open event lists (see "Lists" further down)
+var _depCache = null;     // deposits toward later bills (see "🔒 Deposit" further down)
 // Web endings a bare address in a note must have to become a link chip (see noteLinks)
 var NOTE_LINK_TLDS = /^(com|org|net|gov|edu|mil|io|co|us|app|dev|ai|me|info|biz|ly|so|to|tv|fm|gg|xyz|site|online|store|shop|bank|money|finance|health|care|uk|ca|au|nz|ie|th|jp|kr|cn|hk|sg|in|ph|vn|de|fr|es|it|nl|se|no|dk|fi|ch|at|be|pt|pl|br|mx|ar|cl|za)$/i;
 var _currentUser = null;
@@ -10073,6 +10083,7 @@ function _enforceMonthLocks(data) {
 }
 
 function saveAll(data) {
+  _depCache = null;   // a deposit may have changed (see "🔒 Deposit")
   data = _enforceMonthLocks(data);
   // snapshot the PREVIOUS state before overwriting it (throttled)
   takeSnapshot('save', { throttle: true });
@@ -10141,6 +10152,8 @@ function billsDue(d) {
       var budget = parseAmt(r.budget);
       var known = actual > 0.005;
       var owed = known ? actual : budget;
+      // A deposit paid in an earlier month already covers part of it (🔒 Deposit)
+      if (!known) { var _dc = depositCreditsFor(sec, r); if (_dc) owed = Math.max(0, owed - _dc.total); }
       if (owed <= 0.005) return;
       /* NEAR MISSES. A row that is unpaid and has an amount but is NOT marked
          recurring fails the rule on one condition only — and that is exactly
@@ -11400,6 +11413,7 @@ function switchMonth(key) {
   loadNotes();
   updateMonthNav();
   updateYearReviewBanner();
+  _depCache = null;
 }
 
 /* Open/close a year group.
@@ -11831,6 +11845,7 @@ function addRow(section, data = {}, animate = true) {
 
 function renderRowEl(section, row, animate = false) {
   const cfg = CONFIGS[section];
+  const _dep = depositCreditsFor(section, row);   // a deposit from another month toward this bill
   const container = document.getElementById(`rows-${section}`);
   if (!container) return; // section not in DOM yet
   const div = document.createElement('div');
@@ -11997,7 +12012,8 @@ function renderRowEl(section, row, animate = false) {
       </div>` : ''}
     </div>
     <div class="num-col-wrap">
-      <input type="text" inputmode="${section === 'savings' ? 'text' : 'decimal'}" class="erow-num-input" placeholder="$0.00"
+      <input type="text" inputmode="${section === 'savings' ? 'text' : 'decimal'}" class="erow-num-input${_dep ? ' has-dep' : ''}" placeholder="${_dep ? escHtml(_dep.placeholder) : '$0.00'}"
+        ${_dep ? `title="${escHtml(_dep.title)}"` : ''}
         value="${fmtInput(row[cfg.k2])}"
         data-section="${section}" data-id="${row.id}" data-key="${cfg.k2}" data-col="2"
         data-raw="${row[cfg.k2]||''}"
@@ -12048,7 +12064,7 @@ function renderRowEl(section, row, animate = false) {
     '<button class="note-bullet-btn ' + bulletActive + '" id="bullet-btn-' + row.id + '" onclick="toggleBulletMode(\'' + section + '\',\'' + row.id + '\')" title="' + bulletTitle + '">• List</button>' +
     '<button class="note-expand-btn" id="expand-btn-' + row.id + '" onclick="toggleNoteExpand(\'' + section + '\',\'' + row.id + '\')" title="Expand / collapse note">↕</button>' +
     '<button class="note-close" onclick="closeNote(\'' + row.id + '\')" title="Close">×</button>' +
-    '</div></div>' + noteLinksHtml(row) + noteShotsHtml(section, row) + '</div>';
+    '</div></div>' + depositNoteLine(section, row) + noteLinksHtml(row) + noteShotsHtml(section, row) + '</div>';
   container.appendChild(noteDiv);
   wireNoteShots(noteDiv, section, row.id);
   /* Colour the row NOW, not only on the timers above. Chrome slows timers in
@@ -17344,23 +17360,23 @@ function toggleNote(section, id) {
           templates = ['general', 'paycheck'];
           templateLabels = { general: 'General', paycheck: 'Paycheck' };
         } else if (section === 'housing') {
-          templates = ['general', 'due', 'itemize'];
-          templateLabels = { general: 'General', due: '📋 Due date', itemize: '🧾 Itemize' };
+          templates = ['general', 'due', 'itemize', 'deposit'];
+          templateLabels = { general: 'General', due: '📋 Due date', itemize: '🧾 Itemize', deposit: '🔒 Deposit' };
         } else if (section === 'debt') {
           templates = ['general', 'payment'];
           templateLabels = { general: 'General', payment: 'Payment' };
         } else if (section === 'transport') {
-          templates = ['general', 'fuel', 'itemize'];
-          templateLabels = { general: 'General', fuel: '⛽ Fuel', itemize: '🧾 Itemize' };
+          templates = ['general', 'fuel', 'itemize', 'deposit'];
+          templateLabels = { general: 'General', fuel: '⛽ Fuel', itemize: '🧾 Itemize', deposit: '🔒 Deposit' };
         } else if (section === 'subscriptions') {
-          templates = ['general', 'subscription', 'itemize'];
-          templateLabels = { general: 'General', subscription: 'Manage', itemize: '🧾 Itemize' };
+          templates = ['general', 'subscription', 'itemize', 'deposit'];
+          templateLabels = { general: 'General', subscription: 'Manage', itemize: '🧾 Itemize', deposit: '🔒 Deposit' };
         } else if (section === 'checking') {
           templates = ['general', 'transaction'];
           templateLabels = { general: 'General', transaction: 'Transaction' };
         } else if (section === 'food' || section === 'health' || section === 'gifts' || section === 'misc') {
-          templates = ['general', 'itemize'];
-          templateLabels = { general: 'General', itemize: '🧾 Itemize' };
+          templates = ['general', 'itemize', 'deposit'];
+          templateLabels = { general: 'General', itemize: '🧾 Itemize', deposit: '🔒 Deposit' };
         } else {
           templates = ['general','transfer','contribution','investment','interest','dividend','performance'];
           templateLabels = { general: 'General', transfer: 'Transfer', contribution: 'Contribution', investment: 'Investment', interest: 'Interest', dividend: 'Dividend', performance: 'Performance' };
@@ -17597,7 +17613,7 @@ function renderAllEntries(section, id, template, entries, skipTotal) {
     }
   }
 
-  var TYPE_LABELS = { contribution: 'Contribution', transfer: 'Transfer', investment: 'Investment', interest: 'Interest', dividend: 'Dividend', performance: 'Performance', payment: 'Payment', paycheck: 'Paycheck', transaction: 'Transaction', fuel: 'Fuel', manage: 'Manage', due: 'Due date', itemize: 'Item' };
+  var TYPE_LABELS = { contribution: 'Contribution', transfer: 'Transfer', investment: 'Investment', interest: 'Interest', dividend: 'Dividend', performance: 'Performance', payment: 'Payment', paycheck: 'Paycheck', transaction: 'Transaction', fuel: 'Fuel', manage: 'Manage', due: 'Due date', itemize: 'Item', deposit: 'Deposit' };
   var TYPE_COLORS = {
     contribution: 'var(--sage-dark)',
     investment:   'var(--sage-dark)',
@@ -17612,6 +17628,7 @@ function renderAllEntries(section, id, template, entries, skipTotal) {
     manage:       'var(--steel)',
     due:          '#C0736A',
     itemize:      '#A8823E',
+    deposit:      '#6B7FA8',
   };
 
   entries.forEach(function(entry, idx) {
@@ -17693,6 +17710,26 @@ function renderEntryFields(section, id, template, entry, idx) {
   var labelStyle = 'font-size:10px;color:var(--steel);display:block;margin-bottom:2px;';
   var fieldStyle = 'flex:1;min-width:90px;';
   var cb = 'saveEntry(\'' + section + '\',\'' + id + '\',' + idx + ')';
+
+  if (template === 'deposit') {
+    // A deposit paid now toward a later bill (see "🔒 Deposit").
+    var dBlur = 'templateMoneyBlur(this,\'' + section + '\',\'' + id + '\',\'' + template + '\')';
+    var dRow = (((loadAll()[currentMonthKey] || {})[section]) || []).find(function(r) { return r.id === id; }) || {};
+    var dFor = entry.depfor != null && entry.depfor !== '' ? entry.depfor : (dRow.label || '');
+    var dMonth = /^\d{4}-\d{2}$/.test(entry.depmonth || '') ? entry.depmonth : _depNextMonth();
+    var dUpd = cb + ';updateEntryTotal(\'' + section + '\',\'' + id + '\',\'' + template + '\')';
+    return '<div style="display:flex;gap:10px;flex-wrap:wrap;">' +
+      '<div style="' + fieldStyle + '"><label style="' + labelStyle + '">Deposit paid</label>' +
+      '<input type="text" inputmode="decimal" data-key="depamt" value="' + (entry.depamt ? '$' + parseFloat(String(entry.depamt).replace(/[$,]/g,'')).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}) : '') + '" placeholder="$0.00" style="' + inputStyle + '" onfocus="templateMoneyFocus(this)" onblur="' + dBlur + '" oninput="this.dataset.key=\'depamt\';' + dUpd + '" onclick="event.stopPropagation()"></div>' +
+      '<div style="' + fieldStyle + '"><label style="' + labelStyle + '">Date paid</label>' +
+      '<input type="hidden" data-tdate="1" data-key="depdate" value="' + (entry.depdate || '') + '" oninput="this.dataset.key=\'depdate\';' + dUpd + '">' + tplDateBtn(entry.depdate, inputStyle) + '</div>' +
+      '<div style="' + fieldStyle + '"><label style="' + labelStyle + '">Goes toward</label>' +
+      '<select data-key="depmonth" style="' + inputStyle + 'cursor:pointer;" onchange="this.dataset.key=\'depmonth\';' + dUpd + '" onclick="event.stopPropagation()">' + _depMonthOptions(dMonth) + '</select></div>' +
+      '<div style="flex:2;min-width:110px;"><label style="' + labelStyle + '">Bill (row name)</label>' +
+      '<input type="text" data-key="depfor" value="' + escHtml(dFor) + '" placeholder="e.g. Rent" style="' + inputStyle + '" oninput="this.dataset.key=\'depfor\';' + dUpd + '" onclick="event.stopPropagation()"></div>' +
+      '<div class="dep-sum" style="flex:1 1 100%;font-size:10.5px;color:var(--steel);"></div>' +
+      '</div>';
+  }
 
   if (template === 'due') {
     return '<div style="display:flex;gap:10px;flex-wrap:wrap;">' +
@@ -18530,6 +18567,16 @@ function updateEntryTotal(section, id, template) {
       entryTotal = parseAmt(vals.interest);
     } else if (entryType === 'dividend') {
       entryTotal = parseAmt(vals.dividend);
+    } else if (entryType === 'deposit') {
+      // Counts in THIS month (when it was paid); the later bill is told it's covered
+      entryTotal = parseAmt(vals.depamt);
+      var dSum = entryDiv.querySelector('.dep-sum');
+      if (dSum) {
+        var dm = vals.depmonth || '', dn = String(vals.depfor || '').trim();
+        dSum.textContent = entryTotal > 0 && /^\d{4}-\d{2}$/.test(dm) && dn
+          ? '🔒 Counts here, in the month you paid it. ' + compareShortMonth(dm) + '\'s "' + dn + '" will show it as already paid, so enter only what\'s left there.'
+          : '';
+      }
     }
     grandTotal += entryTotal;
     idx++;
@@ -31737,6 +31784,91 @@ function renderListPage(wrap, tab, fs) {
     row.appendChild(t); row.appendChild(acts);
     wrap.appendChild(row);
   });
+}
+
+
+/* ── 🔒 Deposit: paid now, counted toward a later bill ───────────────────
+   A holding deposit paid in November and taken off December's rent:
+     • November's row gets a Deposit entry. Like any template entry, its
+       amount becomes that row's Actual — $500 counts in November, the month
+       it left your account (Maya's choice, Dec 15).
+     • December's matching row (same name, any expense section) is told about
+       it: its empty Actual box reads "$1,500 left" (budget − deposit), Bills
+       due counts $1,500, and its note says where the $500 went. You then
+       enter what you really pay in December ($1,500), so the two months add
+       up to the full $2,000 with nothing counted twice.
+   Nothing about December is stored. The credit is found each time from the
+   deposit entries themselves (row._entries, which month copies never carry),
+   so it can't go stale, and December doesn't need to exist yet.
+   _depCache is declared up beside _sb (rows draw during start-up) and is
+   cleared by saveAll and by switching months. */
+// Expense sections: LEFT_SECTIONS (declared early — rows draw during start-up).
+function _depScan() {
+  var key = (typeof activeStorageKey === 'function' ? activeStorageKey() : '');
+  if (_depCache && _depCache.key === key && Date.now() - _depCache.at < 5000) return _depCache.map;
+  var map = {}, all = loadAll();
+  Object.keys(all).forEach(function(mk) {
+    if (!/^\d{4}-\d{2}$/.test(mk)) return;
+    var m = all[mk];
+    if (!m || typeof m !== 'object') return;
+    LEFT_SECTIONS.forEach(function(sec) {
+      (m[sec] || []).forEach(function(r) {
+        ((r && r._entries) || []).forEach(function(e) {
+          if (!e || (e._type || r._template) !== 'deposit') return;
+          var amt = parseAmt(e.depamt), to = e.depmonth, name = String(e.depfor || r.label || '').trim();
+          if (!(amt > 0.005) || !/^\d{4}-\d{2}$/.test(to || '') || !name || to === mk) return;
+          var k = to + '|' + compareKey(name);
+          (map[k] = map[k] || []).push({ amt: amt, from: mk, date: e.depdate || '', fromLabel: r.label || '', fromSection: sec });
+        });
+      });
+    });
+  });
+  _depCache = { key: key, at: Date.now(), map: map };
+  return map;
+}
+/* Deposits paid in other months toward this row, in month mk. */
+function depositCreditsFor(section, row, mk) {
+  mk = mk || currentMonthKey;
+  if (LEFT_SECTIONS.indexOf(section) < 0 || !row || !row.label || !/^\d{4}-\d{2}$/.test(mk || '')) return null;
+  var list = _depScan()[mk + '|' + compareKey(row.label)];
+  if (!list || !list.length) return null;
+  var total = list.reduce(function(t, c) { return t + c.amt; }, 0);
+  total = Math.round(total * 100) / 100;
+  var budget = parseAmt(row.budget);
+  var left = budget > 0 ? Math.max(0, Math.round((budget - total) * 100) / 100) : null;
+  var $ = function(v) { return '$' + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+  var paidWhen = list.map(function(c) {
+    return $(c.amt) + ' paid ' + (c.date ? _listDateLabel(c.date) : compareShortMonth(c.from));
+  }).join(', ');
+  return {
+    total: total, left: left, list: list,
+    placeholder: left !== null ? $(left).replace('.00', '') + ' left' : '−' + $(total).replace('.00', '') + ' dep.',
+    title: '🔒 Deposit ' + paidWhen + ' toward this bill' +
+      (left !== null ? ' — budget ' + $(budget) + ' − ' + $(total) + ' = ' + $(left) + ' left.' : '.') +
+      ' Enter what you pay this month as Actual.'
+  };
+}
+/* Line shown at the top of an open note on the row the deposit goes toward. */
+function depositNoteLine(section, row) {
+  var c = depositCreditsFor(section, row);
+  if (!c) return '';
+  return '<div class="dep-credit">' + escHtml(c.title) + '</div>';
+}
+function _depMonthOptions(sel) {
+  // The bill's month: from this month up to 12 months ahead (default: next)
+  var base = /^\d{4}-\d{2}$/.test(currentMonthKey) ? currentMonthKey : _todayISO().slice(0, 7);
+  var y = +base.slice(0, 4), m = +base.slice(5, 7) - 1, h = '';
+  for (var i = 0; i <= 12; i++) {
+    var d = new Date(y, m + i, 1);
+    var k = d.getFullYear() + '-' + (d.getMonth() < 9 ? '0' : '') + (d.getMonth() + 1);
+    h += '<option value="' + k + '"' + (k === sel ? ' selected' : '') + '>' + d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) + '</option>';
+  }
+  return h;
+}
+function _depNextMonth() {
+  var base = /^\d{4}-\d{2}$/.test(currentMonthKey) ? currentMonthKey : _todayISO().slice(0, 7);
+  var d = new Date(+base.slice(0, 4), +base.slice(5, 7), 1);
+  return d.getFullYear() + '-' + (d.getMonth() < 9 ? '0' : '') + (d.getMonth() + 1);
 }
 
 function showCalendar() {
