@@ -5508,6 +5508,34 @@ body.font-large.text-bold .erow-label-input {
 .gp-stat span { display: block; font-size: 10px; color: var(--steel); letter-spacing: 0.3px; }
 .gp-stat strong { display: block; font-size: 14.5px; color: var(--ink); margin-top: 2px; }
 @media (max-width: 560px) { .gp-field { flex: 1 1 45%; } .gp-stat { flex: 1 1 45%; } }
+/* ── Lists (tabs in the ☑ panel) ─────────────────────────── */
+.mchk-tabs { display:flex; gap:4px; padding:8px 10px 6px; overflow-x:auto; scrollbar-width:none; border-bottom:1px solid var(--mist); }
+.mchk-tabs::-webkit-scrollbar { display:none; }
+.mchk-tab { flex-shrink:0; font-family:'Outfit',sans-serif; font-size:11.5px; font-weight:600; color:var(--steel); background:none; border:1px solid var(--mist); border-radius:999px; padding:4px 10px; cursor:pointer; white-space:nowrap; max-width:200px; overflow:hidden; text-overflow:ellipsis; }
+.mchk-tab:hover { color:var(--ink); border-color:var(--steel); }
+.mchk-tab.on { background:var(--sage); border-color:var(--sage); color:#fff; }
+.mchk-tab-new { border-style:dashed; }
+.mchk-tab-done { font-weight:500; }
+.mchk-list-strip { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; padding:7px 12px; font-size:11.5px; color:var(--steel); border-bottom:1px solid var(--mist); background:var(--mist-light); }
+.lst-when { flex:1 1 100%; color:var(--ink); font-weight:500; }
+.lst-btn { font-family:'Outfit',sans-serif; font-size:11px; color:var(--steel); background:none; border:1px solid var(--mist); border-radius:999px; padding:3px 9px; cursor:pointer; white-space:nowrap; }
+.lst-btn:hover { color:var(--ink); border-color:var(--steel); }
+.lst-btn.ask { background:#C0392B; border-color:#C0392B; color:#fff; }
+.lst-finish-ready { background:var(--sage); border-color:var(--sage); color:#fff; }
+.lst-name-input { flex:1; font-family:inherit; font-size:12.5px; border:1px solid var(--mist); border-radius:6px; padding:4px 8px; background:var(--white); color:var(--ink); outline:none; }
+.lst-new { display:flex; flex-direction:column; gap:6px; padding:8px 6px 4px; }
+.lst-new label { font-size:10.5px; font-weight:700; letter-spacing:0.3px; text-transform:uppercase; color:var(--steel); margin-top:4px; }
+.lst-new label span { font-weight:400; text-transform:none; letter-spacing:0; }
+.lst-new input { font-family:inherit; font-size:13px; border:1px solid var(--mist); border-radius:7px; padding:7px 9px; background:transparent; color:var(--ink); outline:none; }
+.lst-date-btn { font-family:inherit; font-size:12.5px; text-align:left; border:1px solid var(--mist); border-radius:7px; padding:7px 9px; background:transparent; color:var(--ink); cursor:pointer; }
+.lst-go { margin-top:6px; font-family:inherit; font-size:12.5px; font-weight:600; background:var(--sage); color:#fff; border:none; border-radius:7px; padding:8px 12px; cursor:pointer; }
+.lst-hint, .lst-empty { font-size:11px; color:var(--steel); line-height:1.5; padding:4px 2px; }
+.lst-empty { text-align:center; padding:14px 8px; }
+.lst-done-row { display:flex; flex-direction:column; gap:6px; padding:8px 4px; border-bottom:1px solid var(--mist-light); }
+.lst-done-name { color:var(--ink); font-weight:600; }
+.lst-done-name small { display:block; font-weight:400; font-size:10.5px; color:var(--steel); margin-top:1px; }
+.lst-done-acts { display:flex; gap:6px; flex-wrap:wrap; }
+@media (pointer: coarse) { .mchk-tab { padding:7px 12px; font-size:12.5px; } .lst-btn { padding:6px 11px; font-size:12px; } }
 /* ── Link chips in row notes ─────────────────────────────── */
 .note-links { display:flex; flex-wrap:wrap; gap:6px; padding:6px 10px 0; }
 .note-link { display:inline-flex; align-items:center; gap:4px; max-width:100%; font-family:'Outfit',sans-serif; font-size:11.5px; font-weight:500; color:#3E6B94; background:rgba(79,124,168,0.08); border:1px solid rgba(79,124,168,0.25); border-radius:999px; padding:3px 10px; text-decoration:none; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -7110,8 +7138,10 @@ body.month-locked .sec-card { -webkit-user-drag: none; }
           <button id="mchk-expand-btn" onclick="toggleMonthChecklistSize()" title="Expand / shrink" style="background:none;border:none;font-size:13px;color:var(--steel);cursor:pointer;padding:0 2px;line-height:1;">⤢</button>
           <button onclick="toggleMonthChecklist()" title="Hide (your items are saved)" style="background:none;border:none;font-size:15px;color:var(--steel);cursor:pointer;padding:0 2px;line-height:1;">×</button>
         </div>
+        <div id="mchk-tabs" class="mchk-tabs" role="tablist" aria-label="Checklists"></div>
+        <div id="mchk-list-strip" class="mchk-list-strip" style="display:none;"></div>
         <div id="mchk-items" style="max-height:44vh;overflow-y:auto;overscroll-behavior:contain;padding:6px 8px;"></div>
-        <div style="display:flex;gap:6px;padding:8px 10px;border-top:1px solid var(--mist);">
+        <div id="mchk-add" style="display:flex;gap:6px;padding:8px 10px;border-top:1px solid var(--mist);">
           <input id="mchk-input" type="text" placeholder="Add a reminder…" maxlength="200" onkeydown="if(event.key==='Enter'){addMonthChecklistItem();}" style="flex:1;font-family:inherit;font-size:12.5px;border:1px solid var(--mist);border-radius:7px;padding:6px 9px;background:transparent;color:var(--ink);outline:none;min-width:0;">
           <button onclick="addMonthChecklistItem()" style="background:var(--sage);color:white;border:none;border-radius:7px;padding:6px 11px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit;">Add</button>
         </div>
@@ -7548,6 +7578,11 @@ body.month-locked .sec-card { -webkit-user-drag: none; }
         <div class="askme-item">
           <button class="askme-q" onclick="toggleAskMe(this)">Can I save a website in a note?<span class="askme-q-arrow">▾</span></button>
           <div class="askme-a">Just type or paste it into the note, like <strong>pge.com</strong> or <strong>https://www.smud.org/pay</strong>. It shows up as a <strong>🔗 link chip</strong> under the note, and tapping it opens the site in a new tab. The chip always shows the site's real address, so you can see exactly where it goes before you tap. Only secure (https) web addresses become links; email addresses, file names and amounts like 2.50 don't.</div>
+        </div>
+
+        <div class="askme-item">
+          <button class="askme-q" onclick="toggleAskMe(this)">How do I make a checklist for a move, trip or event?<span class="askme-q-arrow">▾</span></button>
+          <div class="askme-a">Open the <strong>☑ checklist</strong> (the ☑ in the Notes header) and tap <strong>+ New list</strong>. Give it a name like "📦 Moving" and, if you like, a <strong>target date</strong>. It gets its own tab next to <strong>This month</strong>, with a countdown ("📦 Moving · 31 days"). A list isn't tied to a month: it shows on every month until you tap <strong>Finish list</strong> (it turns green with 🎉 once everything is ticked). Finished lists move to <strong>Done</strong>, where you can <strong>Reopen</strong> one, <strong>Use again</strong> for a fresh unticked copy next time, or delete it. Your monthly reminders stay on the <strong>This month</strong> tab, separate from your lists. Lists sync to your account like the rest of your budget.</div>
         </div>
 
         <div class="askme-item">
@@ -8567,6 +8602,7 @@ var SHOT_BUCKET = 'note-images', SHOT_MAX_PER_ROW = 10, SHOT_MAX_EDGE = 2000, SH
 var _shotUrls = {};      // path → { url, until }
 var _shotBusy = {};      // rowId → uploads in flight
 var _shotView = null;
+var LISTS_MAX = 20;       // open event lists (see "Lists" further down)
 // Web endings a bare address in a note must have to become a link chip (see noteLinks)
 var NOTE_LINK_TLDS = /^(com|org|net|gov|edu|mil|io|co|us|app|dev|ai|me|info|biz|ly|so|to|tv|fm|gg|xyz|site|online|store|shop|bank|money|finance|health|care|uk|ca|au|nz|ie|th|jp|kr|cn|hk|sg|in|ph|vn|de|fr|es|it|nl|se|no|dk|fi|ch|at|be|pt|pl|br|mx|ar|cl|za)$/i;
 var _currentUser = null;
@@ -10345,17 +10381,26 @@ function ageAtMonth(key) {
    Items live on the month object (_reminders), so they sync and are
    demo-isolated like everything else. Open/closed state persists via
    an nsKey'd flag. Text renders via textContent — never as HTML. */
+/* With a list tab open (see "Lists" further down), these four read and write
+   that list instead of the month, so every item action below works on both. */
+function _mchkListTab() { var t = _mchkTab(); return (t !== 'month' && t !== 'new' && t !== 'done') ? t : null; }
 function _mchkItems() {
+  var lt = _mchkListTab();
+  if (lt) { var l = _listById(lt); return (l && Array.isArray(l.items)) ? l.items : []; }
   var all = loadAll();
   var m = all[currentMonthKey];
   return (m && Array.isArray(m._reminders)) ? m._reminders : [];
 }
 function _mchkHist() {
+  var lt = _mchkListTab();
+  if (lt) { var l = _listById(lt); return (l && Array.isArray(l.hist)) ? l.hist : []; }
   var all = loadAll();
   var m = all[currentMonthKey];
   return (m && Array.isArray(m._remindersHist)) ? m._remindersHist : [];
 }
 function _mchkSaveHist(items) {
+  var lt = _mchkListTab();
+  if (lt) { _listUpdate(lt, function(l) { l.hist = items.slice(0, 200); }); return; }
   var all = loadAll();
   if (!all[currentMonthKey]) return;
   all[currentMonthKey]._remindersHist = items.slice(0, 200);   // sanity cap
@@ -10363,6 +10408,8 @@ function _mchkSaveHist(items) {
 }
 var _mchkShowHist = false;   // view state only — not persisted
 function _mchkSave(items) {
+  var lt = _mchkListTab();
+  if (lt) { _listUpdate(lt, function(l) { l.items = items.slice(0, 300); }); return; }
   var all = loadAll();
   if (!all[currentMonthKey]) return;
   all[currentMonthKey]._reminders = items;
@@ -10404,16 +10451,26 @@ function renderMonthChecklist() {
   var wrap = document.getElementById('mchk-items');
   if (!wrap) return;
   var title = document.getElementById('mchk-title');
-  if (title) title.textContent = /^\d{4}-\d{2}$/.test(currentMonthKey) ? monthLabel(currentMonthKey) + ' checklist' : 'Checklist';
+  var _tab = _mchkTab(), _lt = _mchkListTab(), _lst = _lt ? _listById(_lt) : null;
+  if (title) title.textContent = _lst ? _lst.name
+    : _tab === 'new' ? 'New list' : _tab === 'done' ? 'Finished lists'
+    : /^\d{4}-\d{2}$/.test(currentMonthKey) ? monthLabel(currentMonthKey) + ' checklist' : 'Checklist';
+  renderListTabs();
+  renderListStrip();
+  var addBar = document.getElementById('mchk-add');
+  if (addBar) addBar.style.display = (_tab === 'new' || _tab === 'done') ? 'none' : 'flex';
+  var addInp = document.getElementById('mchk-input');
+  if (addInp) addInp.placeholder = _lst ? 'Add to ' + _lst.name + '…' : 'Add a reminder…';
   var items = _mchkItems();
   var _big = false;
   try { _big = appStore.getItem(nsKey('intentra_mchk_big')) === '1'; } catch (e) {}
   var _fs = _big ? '14px' : '12.5px';
+  if (_tab === 'new' || _tab === 'done') { renderListPage(wrap, _tab, _fs); return; }
   wrap.innerHTML = '';
   if (!items.length) {
     var empty = document.createElement('div');
     empty.style.cssText = 'padding:14px 8px;text-align:center;font-size:12px;color:var(--steel);line-height:1.5;';
-    empty.textContent = 'Reminders for this month — due dates, things to cancel, gifts to buy…';
+    empty.textContent = _lst ? 'Add what needs doing for ' + _lst.name + ' — it stays here every month until you finish the list.' : 'Reminders for this month — due dates, things to cancel, gifts to buy…';
     wrap.appendChild(empty);
     return;
   }
@@ -10459,7 +10516,7 @@ function renderMonthChecklist() {
   if (doneCount) {
     var clr = document.createElement('button');
     clr.textContent = 'Move to history (' + doneCount + ')';
-    clr.title = 'Tuck completed items into this month\'s history — you can view or restore them anytime';
+    clr.title = _lst ? 'Tuck completed items into this list\'s history — you can view or restore them anytime' : 'Tuck completed items into this month\'s history — you can view or restore them anytime';
     clr.style.cssText = 'display:block;margin:6px 4px 2px auto;background:none;border:none;color:var(--steel);font-size:11px;cursor:pointer;font-family:inherit;text-decoration:underline;padding:2px 4px;';
     clr.onclick = archiveCompletedChecklistItems;
     wrap.appendChild(clr);
@@ -15538,7 +15595,10 @@ function bindTap(el, fn) {
 var _dgState = null;
 
 function showDayGrid(section, id, isDate2, custom) {
-  if (monthIsLocked(currentMonthKey)) return;   // month lock: view only
+  // custom.free: a date that isn't month data (a list's target date) — the
+  // month lock doesn't apply, it opens on today, and there's no "Outside" line.
+  var free = !!(custom && custom.free);
+  if (!free && monthIsLocked(currentMonthKey)) return;   // month lock: view only
   closeDayGrid();
   var existing;
   if (custom) {
@@ -15559,12 +15619,12 @@ function showDayGrid(section, id, isDate2, custom) {
   var y, m;
   if (/^\d{4}-\d{2}-\d{2}$/.test(existing)) {
     y = +existing.slice(0, 4); m = +existing.slice(5, 7) - 1;
-  } else if (/^\d{4}-\d{2}$/.test(currentMonthKey)) {
+  } else if (!free && /^\d{4}-\d{2}$/.test(currentMonthKey)) {
     y = +currentMonthKey.slice(0, 4); m = +currentMonthKey.slice(5, 7) - 1;
   } else {
     var now = new Date(); y = now.getFullYear(); m = now.getMonth();
   }
-  _dgState = { section: section, id: id, isDate2: !!isDate2, y: y, m: m, sel: existing,
+  _dgState = { section: section, id: id, isDate2: !!isDate2, y: y, m: m, sel: existing, free: free,
                onCommit: custom && typeof custom.onCommit === 'function' ? custom.onCommit : null };
 
   var ov = document.createElement('div');
@@ -15743,7 +15803,7 @@ function dgRender() {
        something that is not on a calendar at all, shown on every date in the
        demo. It was invisible until the grid reached desktop. */
     var budgetingARealMonth = /^\d{4}-\d{2}$/.test(currentMonthKey);
-    sub.textContent = (!budgetingARealMonth || monthKey === currentMonthKey)
+    sub.textContent = (_dgState.free || !budgetingARealMonth || monthKey === currentMonthKey)
       ? '' : 'Outside ' + monthLabel(currentMonthKey);
   }
 
@@ -31382,6 +31442,238 @@ document.addEventListener('touchstart', function(e) {
 document.addEventListener('keydown', function(e) { if (e.key === 'Escape') closeFmtPop(); });
 window.addEventListener('resize', placeFmtPop);
 window.addEventListener('scroll', placeFmtPop, true);
+
+
+/* ── Lists: checklists for an event, beside "This month" ─────────────────
+   The ☑ panel has tabs: "This month" (the month's own reminders, exactly as
+   before) and one tab per list — "📦 Moving", "Wedding"… A list is NOT tied
+   to a month: a move runs from November into January, so it shows on every
+   month until it's finished.
+
+   STORED as a top-level key, like _yir / _cmpLinks / _pad:
+     all._lists = [{ id, name, date:'YYYY-MM-DD'|'', items:[{id,text,done}],
+                     hist:[{id,text,ts}], made:'YYYY-MM-DD', done:'YYYY-MM-DD'|'' }]
+   so it syncs with the budget through the same guarded save, the demo keeps
+   its own copy (loadAll/saveAll), and it never sits inside a month — the
+   month-count / row-count save guards and snapWeight only look at month keys.
+
+   The panel's item functions (add, tick, edit, remove, move to history,
+   restore) all go through _mchkItems/_mchkSave/_mchkHist/_mchkSaveHist, which
+   now read and write whichever tab is open. So a list behaves exactly like
+   the monthly checklist, with no second copy of that code. */
+// LISTS_MAX lives up beside _sb: the ☑ panel can reopen during start-up.
+function _listsAll(all) {
+  all = all || loadAll();
+  return Array.isArray(all._lists) ? all._lists.filter(function(l) { return l && typeof l.id === 'string'; }) : [];
+}
+function _listsSave(lists) {
+  var all = loadAll();
+  if (lists.length) all._lists = lists; else delete all._lists;
+  saveAll(all);
+}
+function _listById(id) { return _listsAll().find(function(l) { return l.id === id; }) || null; }
+function _listUpdate(id, fn) {
+  var lists = _listsAll();
+  var l = lists.find(function(x) { return x.id === id; });
+  if (!l) return;
+  fn(l);
+  _listsSave(lists);
+}
+function _mchkTab() {
+  var t = 'month';
+  try { t = appStore.getItem(nsKey('intentra_mchk_tab')) || 'month'; } catch (e) {}
+  if (t === 'month' || t === 'new' || t === 'done') return t;
+  var l = _listById(t);
+  return (l && !l.done) ? t : 'month';         // a deleted or finished list falls back
+}
+function _mchkSetTab(t) {
+  try { appStore.setItem(nsKey('intentra_mchk_tab'), t); } catch (e) {}
+  _mchkShowHist = false;
+  renderMonthChecklist();
+  var inp = document.getElementById(t === 'new' ? 'lst-new-name' : 'mchk-input');
+  if (inp && !('ontouchstart' in window)) inp.focus();
+}
+function _todayISO() {
+  var d = new Date(), p = function(n) { return n < 10 ? '0' + n : '' + n; };
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+}
+/* "31 days" / "Today" / "Tomorrow" / "3 days ago", counted in whole local days */
+function listCountdown(date) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '')) return '';
+  var t = new Date(+date.slice(0, 4), +date.slice(5, 7) - 1, +date.slice(8, 10));
+  var n = new Date(); n = new Date(n.getFullYear(), n.getMonth(), n.getDate());
+  var d = Math.round((t - n) / 86400000);
+  return d === 0 ? 'Today' : d === 1 ? 'Tomorrow' : d === -1 ? 'Yesterday' : d > 0 ? d + ' days' : (-d) + ' days ago';
+}
+function _listDateLabel(date) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(date || '')
+    ? new Date(+date.slice(0, 4), +date.slice(5, 7) - 1, +date.slice(8, 10)).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+    : '';
+}
+
+function renderListTabs() {
+  var bar = document.getElementById('mchk-tabs');
+  if (!bar) return;
+  var tab = _mchkTab(), lists = _listsAll();
+  var open = lists.filter(function(l) { return !l.done; }), finished = lists.length - open.length;
+  bar.innerHTML = '';
+  var add = function(key, label, title, extra) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'mchk-tab' + (tab === key ? ' on' : '') + (extra ? ' ' + extra : '');
+    b.textContent = label;
+    if (title) b.title = title;
+    b.onclick = function() { _mchkSetTab(key); };
+    bar.appendChild(b);
+    return b;
+  };
+  add('month', 'This month', 'Reminders for the month you\'re viewing');
+  open.forEach(function(l) {
+    var c = listCountdown(l.date);
+    add(l.id, l.name + (c ? ' · ' + c : ''), l.date ? l.name + ' — ' + _listDateLabel(l.date) : l.name);
+  });
+  if (open.length < LISTS_MAX) add('new', '+ New list', 'Start a list for a move, a trip, an event…', 'mchk-tab-new');
+  if (finished) add('done', 'Done (' + finished + ')', 'Lists you finished', 'mchk-tab-done');
+  var on = bar.querySelector('.mchk-tab.on');
+  if (on && on.scrollIntoView) { try { on.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) {} }
+}
+
+/* Strip under the tabs for an open list: date + countdown, Edit, Finish. */
+function renderListStrip() {
+  var strip = document.getElementById('mchk-list-strip');
+  if (!strip) return;
+  var tab = _mchkTab(), l = (tab !== 'month' && tab !== 'new' && tab !== 'done') ? _listById(tab) : null;
+  if (!l) { strip.style.display = 'none'; strip.innerHTML = ''; return; }
+  strip.style.display = '';
+  strip.innerHTML = '';
+  var info = document.createElement('span');
+  info.className = 'lst-when';
+  var c = listCountdown(l.date);
+  info.textContent = l.date ? '📅 ' + _listDateLabel(l.date) + ' · ' + (/ago|Yesterday/.test(c) ? c : c === 'Today' || c === 'Tomorrow' ? c : c + ' to go') : 'No target date';
+  var btn = function(txt, title, fn, cls) {
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'lst-btn' + (cls ? ' ' + cls : '');
+    b.textContent = txt; b.title = title; b.onclick = fn; return b;
+  };
+  strip.appendChild(info);
+  strip.appendChild(btn(l.date ? 'Change date' : 'Add date', 'Pick a target date', function() { pickListDate(l.id); }));
+  strip.appendChild(btn('Rename', 'Rename this list', function() { renameList(l.id); }));
+  var items = l.items || [];
+  var allDone = items.length && items.every(function(i) { return i.done; });
+  strip.appendChild(btn(allDone ? '🎉 Finish list' : 'Finish list', 'Done with this one — it moves to Done, where you can reopen or reuse it', function() { finishList(l.id); }, allDone ? 'lst-finish-ready' : ''));
+}
+
+function pickListDate(id) {
+  var l = _listById(id); if (!l) return;
+  showDayGrid(null, null, false, { existing: l.date || '', free: true, onCommit: function(v) {
+    _listUpdate(id, function(x) { x.date = v || ''; });
+    renderMonthChecklist();
+  } });
+}
+function renameList(id) {
+  var strip = document.getElementById('mchk-list-strip'), l = _listById(id);
+  if (!strip || !l) return;
+  strip.innerHTML = '';
+  var inp = document.createElement('input');
+  inp.type = 'text'; inp.value = l.name; inp.maxLength = 40; inp.className = 'lst-name-input';
+  var done = function(save) {
+    var t = inp.value.trim();
+    if (save && t) _listUpdate(id, function(x) { x.name = t; });
+    renderMonthChecklist();
+  };
+  inp.onkeydown = function(e) { if (e.key === 'Enter') { e.preventDefault(); done(true); } if (e.key === 'Escape') done(false); };
+  inp.onblur = function() { done(true); };
+  strip.appendChild(inp);
+  inp.focus(); inp.select();
+}
+function createList() {
+  var n = document.getElementById('lst-new-name'), d = document.getElementById('lst-new-date');
+  var name = n ? n.value.trim() : '';
+  if (!name) { if (n) n.focus(); return; }
+  var lists = _listsAll();
+  if (lists.filter(function(l) { return !l.done; }).length >= LISTS_MAX) { showToast('You can have up to ' + LISTS_MAX + ' open lists.', true); return; }
+  var id = 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  lists.push({ id: id, name: name.slice(0, 40), date: (d && d.dataset.v) || '', items: [], hist: [], made: _todayISO(), done: '' });
+  _listsSave(lists);
+  _mchkSetTab(id);
+}
+function finishList(id) {
+  _listUpdate(id, function(x) { x.done = _todayISO(); });
+  try { appStore.setItem(nsKey('intentra_mchk_tab'), 'month'); } catch (e) {}
+  renderMonthChecklist();
+  var l = _listById(id);
+  showToast((l ? l.name : 'List') + ' finished — find it under Done.', true);
+}
+function reopenList(id) { _listUpdate(id, function(x) { x.done = ''; }); _mchkSetTab(id); }
+function reuseList(id) {
+  var src = _listById(id); if (!src) return;
+  var lists = _listsAll();
+  var nid = 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  var items = (src.items || []).concat((src.hist || []).map(function(h) { return { text: h.text }; }))
+    .map(function(i, k) { return { id: 'r' + Date.now() + k, text: i.text, done: false }; });
+  lists.push({ id: nid, name: src.name, date: '', items: items, hist: [], made: _todayISO(), done: '' });
+  _listsSave(lists);
+  _mchkSetTab(nid);
+  showToast('Started a fresh copy of ' + src.name + ' — everything unticked.', true);
+}
+function deleteList(id, btn) {
+  if (btn && !btn.classList.contains('ask')) {   // tap twice, no dialog
+    btn.classList.add('ask'); btn.textContent = 'Delete?';
+    setTimeout(function() { if (btn.isConnected) { btn.classList.remove('ask'); btn.textContent = 'Delete'; } }, 3000);
+    return;
+  }
+  _listsSave(_listsAll().filter(function(l) { return l.id !== id; }));
+  renderMonthChecklist();
+}
+
+/* The "+ New list" and "Done" tabs draw their own body. */
+function renderListPage(wrap, tab, fs) {
+  wrap.innerHTML = '';
+  if (tab === 'new') {
+    var f = document.createElement('div');
+    f.className = 'lst-new';
+    f.innerHTML = '<label>List name</label>' +
+      '<input id="lst-new-name" type="text" maxlength="40" placeholder="📦 Moving, Wedding, Trip to Thailand…">' +
+      '<label>Target date <span>(optional)</span></label>' +
+      '<button type="button" id="lst-new-date" class="lst-date-btn">📅 Pick a date</button>' +
+      '<button type="button" id="lst-new-go" class="lst-go">Start list</button>' +
+      '<div class="lst-hint">A list stays on every month until you finish it — handy for things that take a while, like a move.</div>';
+    wrap.appendChild(f);
+    var nm = f.querySelector('#lst-new-name'), db = f.querySelector('#lst-new-date');
+    nm.onkeydown = function(e) { if (e.key === 'Enter') { e.preventDefault(); createList(); } };
+    db.onclick = function() {
+      showDayGrid(null, null, false, { existing: db.dataset.v || '', free: true, onCommit: function(v) {
+        db.dataset.v = v || '';
+        db.textContent = v ? '📅 ' + _listDateLabel(v) + ' · ' + listCountdown(v) : '📅 Pick a date';
+      } });
+    };
+    f.querySelector('#lst-new-go').onclick = createList;
+    return;
+  }
+  // Done
+  var fin = _listsAll().filter(function(l) { return l.done; })
+    .sort(function(a, b) { return (b.done || '').localeCompare(a.done || ''); });
+  if (!fin.length) { wrap.innerHTML = '<div class="lst-empty">No finished lists yet.</div>'; return; }
+  fin.forEach(function(l) {
+    var row = document.createElement('div');
+    row.className = 'lst-done-row';
+    var all = (l.items || []).length + (l.hist || []).length;
+    var t = document.createElement('div');
+    t.className = 'lst-done-name';
+    t.style.fontSize = fs;
+    t.textContent = l.name;
+    var sub = document.createElement('small');
+    sub.textContent = all + ' item' + (all === 1 ? '' : 's') + ' · finished ' + _listDateLabel(l.done);
+    t.appendChild(sub);
+    var acts = document.createElement('div');
+    acts.className = 'lst-done-acts';
+    var mk = function(txt, title, fn) { var b = document.createElement('button'); b.type = 'button'; b.className = 'lst-btn'; b.textContent = txt; b.title = title; b.onclick = function() { fn(b); }; return b; };
+    acts.appendChild(mk('Reopen', 'Bring this list back as it was', function() { reopenList(l.id); }));
+    acts.appendChild(mk('Use again', 'Start a fresh copy with every item unticked', function() { reuseList(l.id); }));
+    acts.appendChild(mk('Delete', 'Delete this list for good', function(b) { deleteList(l.id, b); }));
+    row.appendChild(t); row.appendChild(acts);
+    wrap.appendChild(row);
+  });
+}
 
 function showCalendar() {
   var now = new Date();
