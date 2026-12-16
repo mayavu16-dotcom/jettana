@@ -5511,6 +5511,9 @@ body.font-large.text-bold .erow-label-input {
 /* ── 🔒 Deposit ─────────────────────────────────────────── */
 .erow-num-input.has-dep::placeholder { color:#4A63A0; font-style:italic; font-weight:500; opacity:1; }
 .dark .erow-num-input.has-dep::placeholder { color:#9DB3DC; }
+.dep-rest { display:inline-flex; align-items:center; gap:6px; margin-top:4px; font-size:11.5px; font-weight:500; color:var(--ink); cursor:pointer; }
+.dep-rest input { accent-color:var(--sage); width:14px; height:14px; margin:0; }
+@media (pointer: coarse) { .dep-rest input { width:18px; height:18px; } }
 .dep-left { font-size:11.5px; font-weight:600; color:#4A63A0; margin-top:3px; }
 .dark .dep-left { color:#9DB3DC; }
 .dep-credit { margin:6px 10px 0; padding:6px 9px; border-radius:7px; background:rgba(107,127,168,0.10); border:1px solid rgba(107,127,168,0.3); font-size:11.5px; line-height:1.45; color:var(--ink); }
@@ -7593,7 +7596,7 @@ body.month-locked .sec-card { -webkit-user-drag: none; }
 
         <div class="askme-item">
           <button class="askme-q" onclick="toggleAskMe(this)">How do I track a holding deposit?<span class="askme-q-arrow">▾</span></button>
-          <div class="askme-a">Use it when you pay part of a bill early, like a <strong>holding deposit</strong> that comes off your first month's rent. In the month you paid it, open a row's note (for example a "New apartment rent" row) and tap <strong>🔒 Deposit</strong>. Enter the amount, the date, which month's bill it <strong>goes toward</strong>, and that bill's row name. The deposit counts as spending in the month you paid it. In the bill's month, the row with that name shows what's <strong>left to pay</strong> in its Actual box (for example "$1,500 left" when the rent is $2,000), <strong>Bills due</strong> counts only what's left, and its note says where the deposit went. Enter what you actually pay that month, and the two months add up to the full bill. The bill's month doesn't need to exist yet. If the deposit is part of a bill you've itemized on the same row and you paid it that month, set <strong>Goes toward</strong> to this month, "(this bill)" (it's picked for you when the row already has charges). It then adds nothing to Actual, since it's already inside the bill. The receipt shows "Deposit paid $500 · $1,600 left to pay", and Bills due uses what's left. A deposit toward a later month becomes the Actual of its row, so give that one its own row.</div>
+          <div class="askme-a">Use it when you pay part of a bill early, like a <strong>holding deposit</strong> that comes off your first month's rent. In the month you paid it, open a row's note (for example a "New apartment rent" row) and tap <strong>🔒 Deposit</strong>. Enter the amount, the date, which month's bill it <strong>goes toward</strong>, and that bill's row name. The deposit counts as spending in the month you paid it. In the bill's month, the row with that name shows what's <strong>left to pay</strong> in its Actual box (for example "$1,500 left" when the rent is $2,000), <strong>Bills due</strong> counts only what's left, and its note says where the deposit went. Enter what you actually pay that month, and the two months add up to the full bill. The bill's month doesn't need to exist yet. If the deposit is part of a bill you've itemized on the same row and you paid it that month, set <strong>Goes toward</strong> to this month, "(this bill)" (it's picked for you when the row already has charges). It then adds nothing to Actual, since it's already inside the bill. The receipt shows "Deposit paid $500 · $1,600 left to pay", and Bills due uses what's left. Pick which card or account the deposit was <strong>Paid with</strong> (it can differ from the row's own): it's charged there right away. The rest goes on the row's own card or account only once you tick <strong>Paid the rest</strong>, so your balances only show what has really been charged. A deposit toward a later month becomes the Actual of its row, so give that one its own row.</div>
         </div>
 
         <div class="askme-item">
@@ -10158,7 +10161,7 @@ function billsDue(d) {
       if (!known) { var _dc = depositCreditsFor(sec, r); if (_dc) owed = Math.max(0, owed - _dc.total); }
       // …and one paid THIS month toward this bill is already paid, too
       var _ds = depositSameMonth(r);
-      if (_ds) owed = Math.max(0, owed - _ds);
+      if (_ds) { if (r._restPaid) return; owed = Math.max(0, owed - _ds); }
       if (owed <= 0.005) return;
       /* NEAR MISSES. A row that is unpaid and has an amount but is NOT marked
          recurring fails the rule on one condition only — and that is exactly
@@ -10248,6 +10251,9 @@ function debtDoubleCount() {
         (d[sec] || []).forEach(function(r) {
           if (r.exempt) return;
           if (r._pending) return;   // not in the card's balance yet, so not part of what is "linked" to it
+          // A bill paid in parts: only the parts on THIS card are in its balance
+          var parts = rowChargeParts(r, cfg);
+          if (parts) { parts.forEach(function(pt) { if (pt.color === lc) linked += pt.amt; }); return; }
           var nc = (r.numColor || '').toLowerCase();
           if (!nc || nc !== lc) return;
           var a = parseAmt(r[cfg.k2]);
@@ -14726,6 +14732,18 @@ function accountLinkedCharges(acctRow, monthData) {
       var cfg = CONFIGS[sec];
       if (!cfg) return;
       (d[sec] || []).forEach(function(row) {
+        // A bill paid in parts (🔒 Deposit): the deposit left already; the
+        // rest only once "Paid the rest" is ticked (recalcCheckingBalances mirrors this)
+        var parts = rowChargeParts(row, cfg);
+        if (parts) {
+          parts.forEach(function(pt) {
+            if (pt.color !== acctColor) return;
+            if (beginDate && pt.date && pt.date < beginDate) return;
+            out.rows.push({ id: row.id, label: (row.label || '(no label)') + (pt.kind === 'deposit' ? ' · deposit' : ' · rest'), section: sec, amount: pt.amt, date: pt.date });
+            out.chargeTotal += pt.amt;
+          });
+          return;
+        }
         if (!row.paid) return;
         var numColor = (row.numColor || '').toLowerCase();
         if (!numColor || numColor !== acctColor) return;
@@ -14824,6 +14842,20 @@ function cardLinkedCharges(debtRow, monthData) {
     var cfg = CONFIGS[sec];
     if (!cfg) return;
     (d[sec] || []).forEach(function(row) {
+      // A bill paid in parts (🔒 Deposit): one line per part on this card —
+      // the same parts autoCalcDebtFromCards adds up
+      var parts = rowChargeParts(row, cfg);
+      if (parts) {
+        if (row.exempt) return;
+        parts.forEach(function(pt) {
+          if (pt.color !== linkedColor) return;
+          out.rows.push({ id: row.id, label: (row.label || '(no label)') + (pt.kind === 'deposit' ? ' · deposit' : ' · rest'),
+            section: sec, amount: pt.amt, paid: !!row.paid, pending: !!row._pending, date: pt.date });
+          if (row._pending) { out.pendingTotal += pt.amt; if (!row.paid) out.pendingUnpaid += pt.amt; }
+          else out.chargeTotal += pt.amt;
+        });
+        return;
+      }
       var numColor = (row.numColor || '').toLowerCase();
       if (!numColor || numColor !== linkedColor) return;
       if (row.exempt) return;
@@ -15355,6 +15387,17 @@ function autoCalcDebtFromCards() {
       var cfg = CONFIGS[sec];
       var rows = monthData[sec] || [];
       rows.forEach(function(row) {
+        // A bill paid in parts (🔒 Deposit) charges each part to its own card
+        var parts = rowChargeParts(row, cfg);
+        if (parts) {
+          if (row.exempt || row._pending) return;
+          parts.forEach(function(pt) {
+            if (pt.color !== linkedColor) return;
+            totalAll += pt.amt;
+            if (row.paid) totalPaid += pt.amt;
+          });
+          return;
+        }
         // Match on numColor only — must be non-empty and match the linked card color
         var numColor = (row.numColor || '').toLowerCase();
         if (!numColor || numColor !== linkedColor) return;
@@ -15604,6 +15647,16 @@ function recalcCheckingBalances() {
       var cfg = CONFIGS[sec];
       var rows = monthData[sec] || [];
       rows.forEach(function(row) {
+        // A bill paid in parts (🔒 Deposit) — same parts accountLinkedCharges lists
+        var parts = rowChargeParts(row, cfg);
+        if (parts) {
+          parts.forEach(function(pt) {
+            if (pt.color !== acctColor) return;
+            if (beginDate && pt.date && pt.date < beginDate) return;
+            totalDeductions += pt.amt;
+          });
+          return;
+        }
         if (!row.paid) return;
         // Match: expense numColor must equal the checking account's text color (paidColor)
         // The strike/cross-out color on the expense is visual only — irrelevant to calculation
@@ -17730,6 +17783,15 @@ function renderEntryFields(section, id, template, entry, idx) {
       '<input type="hidden" data-tdate="1" data-key="depdate" value="' + (entry.depdate || '') + '" oninput="this.dataset.key=\'depdate\';' + dUpd + '">' + tplDateBtn(entry.depdate, inputStyle) + '</div>' +
       '<div style="' + fieldStyle + '"><label style="' + labelStyle + '">Goes toward</label>' +
       '<select data-key="depmonth" style="' + inputStyle + 'cursor:pointer;" onchange="this.dataset.key=\'depmonth\';' + dUpd + '" onclick="event.stopPropagation()">' + _depMonthOptions(dMonth) + '</select></div>' +
+      (function() {
+        // Paid with: which card / account the deposit went on (this-bill deposits only)
+        var opts = depositPayOptions(), cur = String(entry.deppay || '').toLowerCase();
+        var h = '<option value="">Same as this row</option>' + opts.map(function(o) {
+          return '<option value="' + o.color + '"' + (o.color === cur ? ' selected' : '') + '>' + escHtml(o.label) + '</option>';
+        }).join('');
+        return '<div class="dep-pay-wrap" style="' + fieldStyle + (dMonth === currentMonthKey ? '' : 'display:none;') + '"><label style="' + labelStyle + '">Paid with</label>' +
+          '<select data-key="deppay" style="' + inputStyle + 'cursor:pointer;" onchange="this.dataset.key=\'deppay\';' + dUpd + ';recalc()" onclick="event.stopPropagation()">' + h + '</select></div>';
+      })() +
       '<div style="flex:2;min-width:110px;' + (dMonth === currentMonthKey ? 'display:none;' : '') + '"><label style="' + labelStyle + '">Bill (row name)</label>' +
       '<input type="text" data-key="depfor" value="' + escHtml(dFor) + '" placeholder="e.g. Rent" style="' + inputStyle + '" oninput="this.dataset.key=\'depfor\';' + dUpd + '" onclick="event.stopPropagation()"></div>' +
       '<div class="dep-sum" style="flex:1 1 100%;font-size:10.5px;color:var(--steel);"></div>' +
@@ -18582,6 +18644,8 @@ function updateEntryTotal(section, id, template) {
       var dSum = entryDiv.querySelector('.dep-sum');
       var dForWrap = entryDiv.querySelector('input[data-key="depfor"]');
       if (dForWrap && dForWrap.parentElement) dForWrap.parentElement.style.display = dm === currentMonthKey ? 'none' : '';
+      var dPayWrap = entryDiv.querySelector('.dep-pay-wrap');
+      if (dPayWrap) dPayWrap.style.display = dm === currentMonthKey ? '' : 'none';
       if (dm === currentMonthKey) {
         // Part of THIS bill, paid this month: it's inside the charges already,
         // so it adds nothing — it only lowers what's left to pay.
@@ -18696,10 +18760,28 @@ function updateEntryTotal(section, id, template) {
       var _billAmt = parseAmt(((((loadAll()[currentMonthKey] || {})[section]) || []).find(function(r) { return r.id === id; }) || {})[(CONFIGS[section] || {}).k2]);
       var _left = Math.max(0, Math.round((_billAmt - depSame) * 100) / 100);
       var _m = function(v) { return '$' + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+      var _rowNow = ((((loadAll()[currentMonthKey] || {})[section]) || []).find(function(r) { return r.id === id; }) || {});
+      var _restDone = !!_rowNow._restPaid;
       var depLine = document.createElement('div');
       depLine.className = 'dep-left';
-      depLine.textContent = '🔒 Deposit paid ' + _m(depSame) + ' · ' + _m(_left) + ' left to pay';
+      depLine.textContent = _restDone
+        ? '🔒 Deposit ' + _m(depSame) + ' + rest ' + _m(_left) + ' · paid in full'
+        : '🔒 Deposit paid ' + _m(depSame) + ' · ' + _m(_left) + ' left to pay';
       totalEl.appendChild(depLine);
+      if (_left > 0.005 || _restDone) {
+        // "Paid the rest": until ticked, a linked card/account is charged only
+        // the deposit (see rowChargeParts).
+        var restLbl = document.createElement('label');
+        restLbl.className = 'dep-rest';
+        restLbl.onclick = function(e) { e.stopPropagation(); };
+        var restCb = document.createElement('input');
+        restCb.type = 'checkbox'; restCb.checked = _restDone;
+        restCb.disabled = monthIsLocked(currentMonthKey);
+        restCb.onchange = function() { setRestPaid(section, id, restCb.checked); };
+        restLbl.appendChild(restCb);
+        restLbl.appendChild(document.createTextNode(' Paid the rest (' + _m(_left) + ')'));
+        totalEl.appendChild(restLbl);
+      }
     }
   } else {
     totalEl.textContent = '';
@@ -18783,6 +18865,59 @@ function rowItemizeEntries(row) {
 }
 /* What a row charges to the card / checking account it is linked to.
    Normally its Actual. A split bill you paid in full charges the whole bill. */
+/* ── One bill, paid in parts, maybe with different cards (🔒 Deposit) ────
+   A row whose bill includes a deposit paid THIS month (depmonth = this month)
+   is paid in two parts:
+     • each deposit — already paid, charged right away to the card/account in
+       its "Paid with" (blank = same as the row's own link);
+     • the rest (Actual − deposits) — charged to the row's own link only once
+       "Paid the rest" is ticked (row._restPaid).
+   rowChargeParts() returns those parts. For EVERY other row it returns null,
+   and the callers take their old single-charge path untouched. Used by
+   autoCalcDebtFromCards, cardLinkedCharges, accountLinkedCharges,
+   recalcCheckingBalances and debtDoubleCount — keep them in step. */
+function rowChargeParts(row, cfg, mk) {
+  mk = mk || currentMonthKey;
+  if (!row || !Array.isArray(row._entries)) return null;
+  var deps = row._entries.filter(function(e) {
+    return e && (e._type || row._template) === 'deposit' && e.depmonth === mk && parseAmt(e.depamt) > 0.005;
+  });
+  if (!deps.length) return null;
+  var own = String(row.numColor || '').toLowerCase(), parts = [], depTotal = 0;
+  deps.forEach(function(e) {
+    var amt = Math.round(parseAmt(e.depamt) * 100) / 100;
+    depTotal += amt;
+    var c = String(e.deppay || '').toLowerCase() || own;
+    if (c) parts.push({ color: c, amt: amt, kind: 'deposit', date: e.depdate || row.date || row.date2 || '' });
+  });
+  var rest = Math.max(0, Math.round((rowChargeAmount(row, cfg) - depTotal) * 100) / 100);
+  if (row._restPaid && rest > 0.005 && own) parts.push({ color: own, amt: rest, kind: 'rest', date: row.date || row.date2 || '' });
+  return parts;
+}
+function setRestPaid(section, id, on) {
+  if (monthIsLocked(currentMonthKey)) return;
+  var all = loadAll();
+  var row = ((all[currentMonthKey] && all[currentMonthKey][section]) || []).find(function(r) { return r.id === id; });
+  if (!row) return;
+  if (on) row._restPaid = true; else delete row._restPaid;
+  saveAll(all);
+  updateEntryTotal(section, id, row._template || 'itemize');
+  recalc();   // cards, checking and Bills due all change
+}
+/* Cards and checking accounts a deposit can be paid with: {color, label} */
+function depositPayOptions() {
+  var d = loadAll()[currentMonthKey] || {}, out = [], seen = {};
+  (d.debt || []).forEach(function(r) {
+    var c = String(r._cardLink || '').toLowerCase();
+    if (c && !seen[c]) { seen[c] = 1; out.push({ color: c, label: (r.label || 'Card') }); }
+  });
+  (d.checking || []).forEach(function(r) {
+    var c = String(r.paidColor || r.numColor || '').toLowerCase();
+    if (c && !seen[c]) { seen[c] = 1; out.push({ color: c, label: (r.label || 'Checking') }); }
+  });
+  return out;
+}
+
 function rowChargeAmount(row, cfg) {
   var base = parseAmt(row && cfg ? row[cfg.k2] : 0);
   if (!row || !row._paidAll) return base;
