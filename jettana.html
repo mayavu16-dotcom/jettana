@@ -5508,6 +5508,22 @@ body.font-large.text-bold .erow-label-input {
 .gp-stat span { display: block; font-size: 10px; color: var(--steel); letter-spacing: 0.3px; }
 .gp-stat strong { display: block; font-size: 14.5px; color: var(--ink); margin-top: 2px; }
 @media (max-width: 560px) { .gp-field { flex: 1 1 45%; } .gp-stat { flex: 1 1 45%; } }
+/* ── Reflection (Notes card, second page) ───────────────── */
+.notes-tabs { display:flex; gap:4px; padding:8px 12px 0; flex-shrink:0; }
+.notes-tab { font-family:'Outfit',sans-serif; font-size:11.5px; font-weight:600; color:var(--steel); background:none; border:1px solid var(--mist); border-radius:999px; padding:3px 11px; cursor:pointer; position:relative; }
+.notes-tab:hover { color:var(--ink); border-color:var(--steel); }
+.notes-tab.on { background:var(--gold, #A8823E); border-color:var(--gold, #A8823E); color:#fff; }
+.notes-tab.has-text:not(.on)::after { content:''; position:absolute; top:2px; right:3px; width:6px; height:6px; border-radius:50%; background:var(--gold, #A8823E); }
+.sec-card-notes.reflect-mode .notes-practical { display:none !important; }
+.sec-card-notes.reflect-mode #notes-textarea { font-family:'Lora', Georgia, serif !important; line-height:1.8 !important; background:#FBF7EE !important; color:#3A3226; padding-top:12px !important; }
+.sec-card-notes.reflect-mode #notes-textarea::placeholder { color:#B9AE99; font-style:italic; opacity:1; }
+.sec-card-notes.reflect-mode #notes-textarea.has-bold { color:transparent !important; }
+.sec-card-notes.reflect-mode .notes-mirror { color:#3A3226; }
+.sec-card-notes.reflect-mode .notes-mirror .nb { color:#2A231A; }
+.dark .sec-card-notes.reflect-mode #notes-textarea { background:#262119 !important; color:#E9DFCB; }
+.dark .sec-card-notes.reflect-mode #notes-textarea::placeholder { color:#7D7260; }
+.dark .sec-card-notes.reflect-mode .notes-mirror, .dark .sec-card-notes.reflect-mode .notes-mirror .nb { color:#E9DFCB; }
+@media (pointer: coarse) { .notes-tab { padding:7px 13px; font-size:12.5px; } }
 /* ── Spending trends: custom range ───────────────────────── */
 .trends-custom { align-items:center; gap:5px; font-size:11px; color:var(--steel); }
 .trends-custom select { font-family:'Outfit',sans-serif; font-size:11.5px; font-weight:600; color:var(--ink); background:transparent; border:1px solid var(--mist); border-radius:6px; padding:3px 4px; cursor:pointer; }
@@ -7130,9 +7146,13 @@ body.month-locked .sec-card { -webkit-user-drag: none; }
             <div class="sec-hdr-right"><button id="mchk-open-btn" onclick="event.stopPropagation();toggleMonthChecklist()" title="Monthly checklist — reminders you can tick off, drag around, and hide" style="display:inline-flex;align-items:center;gap:4px;background:rgba(255,255,255,0.16);border:none;border-radius:999px;padding:3px 10px;color:white;font-family:'Outfit',sans-serif;font-size:11px;font-weight:600;letter-spacing:0.4px;cursor:pointer;">☑ Checklist</button><button class="sec-clear-btn" onclick="clearNotes()" title="Clear notes">🗑</button><button class="sec-collapse-btn" onclick="toggleSection('notes')" title="Collapse section">▾</button></div>
           </div>
           <div class="sec-body" id="notes-body" style="display:flex;flex-direction:column;flex:1;position:relative;">
+            <div class="notes-tabs" role="tablist" aria-label="Notes or reflection">
+              <button type="button" id="notes-tab-notes" class="notes-tab on" role="tab" aria-selected="true" onclick="setNotesMode('notes')">📝 Notes</button>
+              <button type="button" id="notes-tab-reflect" class="notes-tab" role="tab" aria-selected="false" onclick="setNotesMode('reflect')" title="A quiet page for your thoughts this month — private, not searched">✨ Reflection</button>
+            </div>
             <div style="display:flex;gap:4px;padding:8px 12px 0;border-bottom:1px solid var(--mist);flex-shrink:0;">
-              <button class="notes-edit-btn" onclick="insertNotesText('• ')" title="Bullet point" style="background:none;border:1px solid var(--mist);border-radius:4px;padding:3px 8px;font-size:12px;cursor:pointer;color:var(--ink);">• Bullet</button>
-              <button class="notes-edit-btn" onclick="insertNotesText('☐ ')" title="Add checkbox" style="background:none;border:1px solid var(--mist);border-radius:4px;padding:3px 8px;font-size:12px;cursor:pointer;color:var(--ink);">☐ Todo</button>
+              <button class="notes-edit-btn notes-practical" onclick="insertNotesText('• ')" title="Bullet point" style="background:none;border:1px solid var(--mist);border-radius:4px;padding:3px 8px;font-size:12px;cursor:pointer;color:var(--ink);">• Bullet</button>
+              <button class="notes-edit-btn notes-practical" onclick="insertNotesText('☐ ')" title="Add checkbox" style="background:none;border:1px solid var(--mist);border-radius:4px;padding:3px 8px;font-size:12px;cursor:pointer;color:var(--ink);">☐ Todo</button>
               <button class="notes-edit-btn notes-bold-btn note-fmt-btn" ontouchstart="event.preventDefault();openFmtPop(this,null,null)" onmousedown="event.preventDefault()" onclick="openFmtPop(this,null,null)" title="Bold or highlight: select words, then tap Aa (⌘B · ⌘⇧Y)" aria-label="Text style" style="background:none;border:1px solid var(--mist);border-radius:4px;padding:3px 9px;font-size:12px;font-weight:700;cursor:pointer;color:var(--ink);">Aa</button>
               <button id="notes-expand-btn" onclick="toggleNotesExpand()" title="Expand / collapse notes" style="background:none;border:1px solid var(--mist);border-radius:4px;padding:3px 8px;font-size:12px;cursor:pointer;color:var(--ink);margin-left:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent;">↕</button>
             </div>
@@ -8628,6 +8648,7 @@ var _shotBusy = {};      // rowId → uploads in flight
 var _shotView = null;
 var LISTS_MAX = 20;       // open event lists (see "Lists" further down)
 var _depCache = null;     // deposits toward later bills (see "🔒 Deposit" further down)
+var _notesMode = null;    // 'notes' | 'reflect' — the Notes card's two pages (see "Reflection")
 // Web endings a bare address in a note must have to become a link chip (see noteLinks)
 var NOTE_LINK_TLDS = /^(com|org|net|gov|edu|mil|io|co|us|app|dev|ai|me|info|biz|ly|so|to|tv|fm|gg|xyz|site|online|store|shop|bank|money|finance|health|care|uk|ca|au|nz|ie|th|jp|kr|cn|hk|sg|in|ph|vn|de|fr|es|it|nl|se|no|dk|fi|ch|at|be|pt|pl|br|mx|ar|cl|za)$/i;
 var _currentUser = null;
@@ -19223,16 +19244,56 @@ function drawBoldLayer(ta, mir, ranges, hlRanges) {
    all[month]._notesBold = { r: [[start, end], ...] }. An OBJECT on purpose:
    anything stored in a month as a list is read as a section of rows (the
    sync safety check counts them), and these are not rows. */
-function monthNotesBold(m) { return (m && m._notesBold && Array.isArray(m._notesBold.r)) ? m._notesBold.r : []; }
+/* ── Reflection: the Notes card's second page ────────────────────────────
+   📝 Notes is the practical page; ✨ Reflection is a quiet page per month for
+   what the month felt like (Maya, Dec 16). It's the SAME box — same bold,
+   highlight, expand and font size — writing to its own fields:
+     notes:   m._notes   m._notesBold   m._notesHl
+     reflect: m._reflect m._reflectBold m._reflectHl
+   Strings and {r:[...]} objects, never lists, so the sync row-count check
+   never mistakes them for sections. Nothing reads _reflect except this card:
+   it isn't searched, printed, or copied into a new month. Which page is
+   showing is remembered per device (nsKey, so the demo keeps its own). */
+function _notesModeNow() {
+  if (_notesMode === null) { try { _notesMode = appStore.getItem(nsKey('intentra_notes_mode')) === 'reflect' ? 'reflect' : 'notes'; } catch (e) { _notesMode = 'notes'; } }
+  return _notesMode;
+}
+function NK() {
+  return _notesModeNow() === 'reflect'
+    ? { text: '_reflect', bold: '_reflectBold', hl: '_reflectHl' }
+    : { text: '_notes', bold: '_notesBold', hl: '_notesHl' };
+}
+function setNotesMode(mode) {
+  _notesMode = mode === 'reflect' ? 'reflect' : 'notes';
+  try { appStore.setItem(nsKey('intentra_notes_mode'), _notesMode); } catch (e) {}
+  applyNotesMode();
+  loadNotes();
+  var ta = document.getElementById('notes-textarea');
+  if (ta && !('ontouchstart' in window)) ta.focus();
+}
+function applyNotesMode() {
+  var r = _notesModeNow() === 'reflect';
+  var card = document.querySelector('.sec-card-notes');
+  if (card) card.classList.toggle('reflect-mode', r);
+  var a = document.getElementById('notes-tab-notes'), b = document.getElementById('notes-tab-reflect');
+  if (a) { a.classList.toggle('on', !r); a.setAttribute('aria-selected', !r); }
+  if (b) { b.classList.toggle('on', r); b.setAttribute('aria-selected', r); }
+  var ta = document.getElementById('notes-textarea');
+  if (ta) ta.placeholder = r ? "What's on your mind this month…" : 'Jot down financial reminders, goals, or anything on your mind this month…';
+  // A small dot on the Reflection tab when this month has one written
+  var m = loadAll()[currentMonthKey] || {};
+  if (b) b.classList.toggle('has-text', !!String(m._reflect || '').trim());
+}
+function monthNotesBold(m) { var k = NK().bold; return (m && m[k] && Array.isArray(m[k].r)) ? m[k].r : []; }
 function renderNotesBold() {
   var ta = document.getElementById('notes-textarea'), mir = document.getElementById('notes-mirror');
   if (!ta || !mir) return;
   var m = loadAll()[currentMonthKey];
   drawBoldLayer(ta, mir, noteBoldRanges({ noteBold: monthNotesBold(m) }, ta.value.length), noteBoldRanges({ noteBold: monthNotesHl(m) }, ta.value.length));
 }
-function monthNotesHl(m) { return (m && m._notesHl && Array.isArray(m._notesHl.r)) ? m._notesHl.r : []; }
+function monthNotesHl(m) { var k = NK().hl; return (m && m[k] && Array.isArray(m[k].r)) ? m[k].r : []; }
 function toggleNotesBold(fromButton, kind) {
-  var hl = kind === 'hl', mkey = hl ? '_notesHl' : '_notesBold';
+  var hl = kind === 'hl', mkey = hl ? NK().hl : NK().bold;   // notes or reflection page
   var ta = document.getElementById('notes-textarea');
   if (!ta || ta.readOnly || monthIsLocked(currentMonthKey)) return;
   var s0 = ta.selectionStart, e0 = ta.selectionEnd;
@@ -19837,19 +19898,21 @@ function saveNotes() {
   var all = loadAll();
   if (!all[currentMonthKey]) all[currentMonthKey] = {};
   var m = all[currentMonthKey];
+  var K = NK();   // the notes page or the reflection page
   // Bold follows the text through every edit (typing, bullets, ticking a to-do)
-  if (m._notesBold) {
+  if (m[K.bold]) {
     var tmp = { noteBold: monthNotesBold(m) };
-    noteBoldFollow(tmp, m._notes || '', ta.value);
-    if (tmp.noteBold && tmp.noteBold.length) m._notesBold = { r: tmp.noteBold }; else delete m._notesBold;
+    noteBoldFollow(tmp, m[K.text] || '', ta.value);
+    if (tmp.noteBold && tmp.noteBold.length) m[K.bold] = { r: tmp.noteBold }; else delete m[K.bold];
   }
-  if (m._notesHl) {
+  if (m[K.hl]) {
     var tmpH = { noteHl: monthNotesHl(m) };
-    noteBoldFollow(tmpH, m._notes || '', ta.value);
-    if (tmpH.noteHl && tmpH.noteHl.length) m._notesHl = { r: tmpH.noteHl }; else delete m._notesHl;
+    noteBoldFollow(tmpH, m[K.text] || '', ta.value);
+    if (tmpH.noteHl && tmpH.noteHl.length) m[K.hl] = { r: tmpH.noteHl }; else delete m[K.hl];
   }
-  m._notes = ta.value;
+  m[K.text] = ta.value;
   saveAll(all);
+  if (K.text === '_reflect') { var rt = document.getElementById('notes-tab-reflect'); if (rt) rt.classList.toggle('has-text', !!ta.value.trim()); }
   if (ta.classList.contains('expanded')) {
     ta.style.height = 'auto';
     ta.style.height = ta.scrollHeight + 'px';
@@ -19862,7 +19925,8 @@ function loadNotes() {
   var ta = document.getElementById('notes-textarea');
   if (!ta) return;
   var all = loadAll();
-  ta.value = (all[currentMonthKey] && all[currentMonthKey]._notes) || '';
+  applyNotesMode();
+  ta.value = (all[currentMonthKey] && all[currentMonthKey][NK().text]) || '';
   var keepBig = false;
   try { keepBig = appStore.getItem(_notesExpandKey()) === '1'; } catch (e) {}
   if (keepBig || ta.classList.contains('expanded')) applyNotesExpand(true);   // also refits the height to this month's text
@@ -19870,11 +19934,13 @@ function loadNotes() {
 }
 
 function clearNotes() {
-  if (!confirm('Clear all notes for this month?')) return;
+  var K = NK();
+  if (!confirm(K.text === '_reflect' ? 'Clear this month\'s reflection?' : 'Clear all notes for this month?')) return;
   var ta = document.getElementById('notes-textarea');
   if (ta) ta.value = '';
   var all = loadAll();
-  if (all[currentMonthKey]) { all[currentMonthKey]._notes = ''; delete all[currentMonthKey]._notesBold; delete all[currentMonthKey]._notesHl; saveAll(all); }
+  if (all[currentMonthKey]) { all[currentMonthKey][K.text] = ''; delete all[currentMonthKey][K.bold]; delete all[currentMonthKey][K.hl]; saveAll(all); }
+  applyNotesMode();
   renderNotesBold();
 }
 
